@@ -40,12 +40,12 @@
 **Files:** `lib/schemas.ts`, `lib/limits.ts`, `lib/youtube.ts`, `tests/youtube.test.ts`
 **Produces:** `briefSchema`, `directionsSchema`, `composeDescription(d: string, links: Link[]): string`, `mergeHashtags(studio: string[], generated: string[]): string[]`
 
-- [ ] Test `merges hashtags without case duplicates`: `(['#CUE'], ['#cue','#Film'])` gives `['#CUE','#Film']`
-- [ ] Test `caps hashtags at 15`, studio tags kept first
-- [ ] Test `keeps the composed description within 5000` with all links intact
-- [ ] Test `rejects a 101 character title` and `rejects < or >`
-- [ ] Test `requires a 20 character synopsis`
-- [ ] Implement until all pass
+- [x] Test `merges hashtags without case duplicates`: `(['#CUE'], ['#cue','#Film'])` gives `['#CUE','#Film']`
+- [x] Test `caps hashtags at 15`, studio tags kept first
+- [x] Test `keeps the composed description within 5000` with all links intact
+- [x] Test `rejects a 101 character title` and `rejects < or >`
+- [x] Test `requires a 20 character synopsis`
+- [x] Implement until all pass
 
 ### Task 4: AI providers and fallback
 **Files:** `lib/ai/{types,prompt,gemini,groq,manager}.ts`, `tests/manager.test.ts`

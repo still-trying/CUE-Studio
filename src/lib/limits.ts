@@ -1,0 +1,29 @@
+/** Every numeric limit in one place (prd.md section 7, FLOWS.md section 7). */
+export const LIMITS = {
+  projectTitleMin: 1,
+  projectTitleMax: 100,
+  synopsisMin: 20,
+  synopsisMax: 1000,
+  optionalFieldMax: 200,
+  languageMax: 50,
+
+  youtubeTitleMax: 100,
+  titlesPerDirection: 3,
+  /** Generated description body. Leaves room for up to 6 links under descriptionMax. */
+  descriptionBodyMax: 3500,
+  /** Final description, links included. */
+  descriptionMax: 5000,
+
+  hashtagMax: 100,
+  hashtagsPerDirectionMin: 5,
+  hashtagsPerDirectionMax: 12,
+  /** Final merged hashtags (our rule, well under YouTube's 60). */
+  hashtagsFinalMax: 15,
+
+  profileNameMax: 100,
+  profileToneMax: 200,
+  profileLinksMax: 6,
+  linkLabelMax: 40,
+  linkUrlMax: 200,
+  profileHashtagsMax: 8,
+} as const;
