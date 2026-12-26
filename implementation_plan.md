@@ -70,9 +70,9 @@
 
 ### Task 6: Project and generation routes
 **Files:** `app/api/projects/**`
-- [ ] Test another workspace gets `NOT_FOUND` for read, update, delete, generate
-- [ ] Test a failed generation leaves the earlier one current
-- [ ] Implement routes; save generation and directions in one transaction
+- [x] Test another workspace gets `NOT_FOUND` for read, update, delete, generate
+- [x] Test a failed generation leaves the earlier one current
+- [x] Implement routes; save generation and directions in one transaction
 
 ## Phase 4: Main interface
 ### Task 7: Layout and Create
@@ -86,8 +86,8 @@
 - [ ] Verify edits survive a refresh
 
 ### Task 9: Regenerate and undo
-- [ ] Test regenerating titles leaves description and hashtags identical
-- [ ] Test undo restores the previous titles
+- [x] Test regenerating titles leaves description and hashtags identical
+- [x] Test undo restores the previous titles
 - [ ] Build both routes and section loading states
 
 ### Task 10: YouTube preview

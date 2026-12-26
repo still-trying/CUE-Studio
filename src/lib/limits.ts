@@ -28,6 +28,11 @@ export const LIMITS = {
   aiWindowMinutes: 10,
   aiGlobalPerDay: 200,
 
+  /** Largest request body any route will read. */
+  bodyMaxBytes: 64_000,
+  searchMax: 100,
+  savedHashtagsMax: 15,
+
   profileNameMax: 100,
   profileToneMax: 200,
   profileLinksMax: 6,

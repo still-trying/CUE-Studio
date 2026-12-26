@@ -19,7 +19,7 @@ export function composeDescription(d: string, links: Link[]): string {
   return clipped ? clipped + SEPARATOR + block : block;
 }
 
-function normalizeTag(tag: string): string {
+export function normalizeTag(tag: string): string {
   const t = tag.trim().replace(/^#+/, "");
   return t ? `#${t}` : "";
 }

@@ -1,9 +1,9 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { AppError } from "./errors";
+import { UUID_RE } from "./schemas";
 
 export const COOKIE_NAME = "cue_ws";
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function getSecret(): string {
   const secret = process.env.COOKIE_SECRET;
@@ -27,7 +27,7 @@ export function verifyCookieValue(value: string, secret: string = getSecret()): 
   const parts = value.split(".");
   if (parts.length !== 2) return null;
   const [id, sig] = parts;
-  if (!UUID.test(id) || !sig) return null;
+  if (!UUID_RE.test(id) || !sig) return null;
   const expected = Buffer.from(sign(id, secret));
   const given = Buffer.from(sig);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
