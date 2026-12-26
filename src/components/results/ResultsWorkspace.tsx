@@ -309,10 +309,13 @@ export function ResultsWorkspace({ projectId }: { projectId: string }) {
           <Button
             key={v}
             type="button"
-            variant={mobileView === v ? "default" : "secondary"}
+            variant="secondary"
             aria-pressed={mobileView === v}
             onClick={() => setMobileView(v)}
-            className="flex-1 sm:flex-none sm:px-8"
+            className={cn(
+              "flex-1 sm:flex-none sm:px-8",
+              mobileView === v && "border-primary bg-surface-2 text-foreground",
+            )}
           >
             {v === "edit" ? "Edit" : "Preview"}
           </Button>
@@ -333,7 +336,7 @@ export function ResultsWorkspace({ projectId }: { projectId: string }) {
               label="Copy all"
               what="title, description and hashtags"
               getText={() => copyAllText(direction, profile)}
-              disabled={errors.titles.some(Boolean) || Boolean(errors.description)}
+              disabled={errors.titles.some(Boolean) || Boolean(errors.description) || Boolean(errors.hashtags)}
             />
             <SaveButton
               variant="secondary"
@@ -347,7 +350,7 @@ export function ResultsWorkspace({ projectId }: { projectId: string }) {
                   content: { kind: direction.kind as "emotional" | "cinematic" | "curiosity", title, description: finalDesc, hashtags: finalTags },
                 })
               }
-              disabled={errors.titles.some(Boolean) || Boolean(errors.description)}
+              disabled={errors.titles.some(Boolean) || Boolean(errors.description) || Boolean(errors.hashtags)}
             />
           </div>
 

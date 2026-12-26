@@ -12,12 +12,14 @@ export function HashtagEditor({
   tags,
   onChange,
   disabled,
+  invalid,
   describedBy,
   max = LIMITS.hashtagsPerDirectionMax,
 }: {
   tags: string[];
   onChange: (tags: string[]) => void;
   disabled?: boolean;
+  invalid?: boolean;
   describedBy?: string;
   max?: number;
 }) {
@@ -47,7 +49,7 @@ export function HashtagEditor({
               onClick={() => onChange(tags.filter((t) => t !== tag))}
               disabled={disabled}
               aria-label={`Remove ${tag}`}
-              className="flex size-9 items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground disabled:opacity-50"
+              className="flex size-11 sm:size-9 items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground disabled:opacity-50"
             >
               <X aria-hidden className="size-4" />
             </button>
@@ -61,6 +63,7 @@ export function HashtagEditor({
           onKeyDown={onKeyDown}
           placeholder={full ? `Limit of ${max} reached` : "Add a hashtag"}
           aria-label="New hashtag"
+          aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           disabled={disabled || full}
           autoComplete="off"

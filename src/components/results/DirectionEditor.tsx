@@ -36,7 +36,7 @@ interface Props {
 
 function ErrorLine({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="flex items-center gap-1.5 text-xs text-danger">
+    <p id={id} role="alert" className="flex items-center gap-1.5 text-xs text-danger">
       <CircleAlert aria-hidden className="size-4 shrink-0" />
       {children}
     </p>
@@ -208,11 +208,11 @@ export function DirectionEditor({ direction: d, errors, profile, projectId, busy
           onUndo={() => onUndo("hashtags")}
           actions={
             <>
-              <CopyButton getText={() => tags.join(" ")} what="hashtags" disabled={tags.length === 0} />
+              <CopyButton getText={() => tags.join(" ")} what="hashtags" disabled={tags.length === 0 || Boolean(errors.hashtags)} />
               <SaveButton
                 contentKey={tags.join(" ")}
                 what="hashtags"
-                disabled={tags.length === 0}
+                disabled={tags.length === 0 || Boolean(errors.hashtags)}
                 onSave={() => saveItem({ type: "hashtags", projectId, content: { tags } })}
               />
             </>

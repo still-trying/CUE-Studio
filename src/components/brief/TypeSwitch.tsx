@@ -17,11 +17,11 @@ export function TypeSwitch({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 text-sm font-medium">What are you releasing?</legend>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {OPTIONS.map(({ value: v, label, hint, icon: Icon }) => (
           <label
             key={v}
-            className="relative flex min-h-16 cursor-pointer items-center gap-3 rounded-md border border-border-strong px-4 py-3 transition-colors duration-150 ease-out hover:bg-surface-2 has-[:checked]:border-primary has-[:checked]:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary"
+            className="relative flex min-h-16 cursor-pointer items-center gap-3 rounded-md border border-border-strong px-3 sm:px-4 py-3 transition-colors duration-150 ease-out hover:bg-surface-2 has-[:checked]:border-primary has-[:checked]:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary"
           >
             <input
               type="radio"

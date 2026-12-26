@@ -130,6 +130,10 @@
   .cue-line[data-active="true"] {
     animation: none;
   }
+  .animate-pulse,
+  .animate-spin {
+    animation: none;
+  }
   * {
     transition-duration: 0.01ms !important;
   }

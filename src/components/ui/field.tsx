@@ -30,7 +30,7 @@ export function Field({ id, label, hint, error, count, required, children }: Fie
             </p>
           ) : null}
           {error ? (
-            <p id={`${id}-error`} className="flex items-center gap-1.5 text-danger">
+            <p id={`${id}-error`} role="alert" className="flex items-center gap-1.5 text-danger">
               <CircleAlert aria-hidden className="size-4 shrink-0" />
               {error}
             </p>

@@ -43,11 +43,35 @@ export interface EditMode {
   onCancel: () => void;
 }
 
+function readDraftStorage(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeDraftStorage(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore restricted storage errors so the form still works.
+  }
+}
+
+function removeDraftStorage(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Ignore restricted storage errors so the form still works.
+  }
+}
+
 export function BriefForm({ edit }: { edit?: EditMode }) {
   const hydrated = useHydrated();
   if (edit) return <BriefFormInner initial={draftFromBrief(edit.brief)} persist={false} edit={edit} />;
   // After hydration, remount with the unsent brief from localStorage.
-  const initial = hydrated ? parseDraft(window.localStorage.getItem(DRAFT_KEY)) : emptyDraft();
+  const initial = hydrated ? parseDraft(readDraftStorage(DRAFT_KEY)) : emptyDraft();
   return <BriefFormInner key={hydrated ? "client" : "server"} initial={initial} persist={hydrated} />;
 }
 
@@ -85,8 +109,8 @@ function BriefFormInner({ initial, persist, edit }: { initial: BriefDraft; persi
   // Keep the unsent brief saved as the user types (only once hydrated).
   useEffect(() => {
     if (!persist) return;
-    if (isEmptyDraft(draft)) window.localStorage.removeItem(DRAFT_KEY);
-    else window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    if (isEmptyDraft(draft)) removeDraftStorage(DRAFT_KEY);
+    else writeDraftStorage(DRAFT_KEY, JSON.stringify(draft));
   }, [draft, persist]);
 
   const copy = copyFor(draft.type);
@@ -154,7 +178,7 @@ function BriefFormInner({ initial, persist, edit }: { initial: BriefDraft; persi
         created.current = { key, id: await createProject(brief) };
       }
       await generateDirections(created.current.id);
-      window.localStorage.removeItem(DRAFT_KEY);
+      removeDraftStorage(DRAFT_KEY);
       router.push(`/projects/${created.current.id}`);
       // Stay in the submitting state while the page changes.
       return;

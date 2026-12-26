@@ -85,7 +85,7 @@ export function SavedList() {
                     Remove
                   </Button>
                   {item.projectId ? (
-                    <Link href={`/projects/${item.projectId}`} className="ml-auto flex min-h-9 items-center rounded-md px-2 text-sm underline-offset-4 hover:underline">
+                    <Link href={`/projects/${item.projectId}`} className="ml-auto flex min-h-11 sm:min-h-9 items-center rounded-md px-2 text-sm underline-offset-4 hover:underline">
                       Open project
                     </Link>
                   ) : null}

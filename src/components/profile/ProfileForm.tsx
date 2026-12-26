@@ -6,7 +6,7 @@ import { HashtagEditor } from "@/components/results/HashtagEditor";
 import { Button } from "@/components/ui/button";
 import { Field, Input, describedBy } from "@/components/ui/field";
 import { ErrorState, SkeletonRows } from "@/components/ui/states";
-import { getProfile, messageFor, putProfile } from "@/lib/api-client";
+import { ensureSession, getProfile, messageFor, putProfile } from "@/lib/api-client";
 import type { ProfileDTO } from "@/lib/api-types";
 import { LIMITS } from "@/lib/limits";
 import { profileSchema } from "@/lib/schemas";
@@ -29,7 +29,10 @@ function collectErrors(profile: ProfileDTO): Errors {
 }
 
 export function ProfileForm() {
-  const { data, error, loading, reload } = useRequest(getProfile, "profile");
+  const { data, error, loading, reload } = useRequest(async () => {
+    await ensureSession();
+    return getProfile();
+  }, "profile");
   if (loading) return <SkeletonRows rows={4} label="Loading studio profile" />;
   if (error || !data) return <ErrorState message={messageFor(error)} onRetry={reload} />;
   return <ProfileEditor initial={data} />;
@@ -125,9 +128,15 @@ function ProfileEditor({ initial }: { initial: ProfileDTO }) {
         <p id="profile-hashtags-hint" className="text-xs text-muted-foreground">
           Always added first. Up to {LIMITS.profileHashtagsMax}; the final list is capped at {LIMITS.hashtagsFinalMax}.
         </p>
-        <HashtagEditor tags={p.hashtags} onChange={(hashtags) => change({ ...p, hashtags })} max={LIMITS.profileHashtagsMax} describedBy="profile-hashtags-hint" />
+        <HashtagEditor
+          tags={p.hashtags}
+          onChange={(hashtags) => change({ ...p, hashtags })}
+          max={LIMITS.profileHashtagsMax}
+          invalid={Boolean(errors.hashtags)}
+          describedBy={errors.hashtags ? "profile-hashtags-hint profile-hashtags-err" : "profile-hashtags-hint"}
+        />
         {errors.hashtags ? (
-          <p className="flex items-center gap-1.5 text-xs text-danger"><CircleAlert aria-hidden className="size-4" />{errors.hashtags}</p>
+          <p id="profile-hashtags-err" role="alert" className="flex items-center gap-1.5 text-xs text-danger"><CircleAlert aria-hidden className="size-4" />{errors.hashtags}</p>
         ) : null}
       </div>
 
