@@ -33,7 +33,6 @@ import {
  */
 
 const KIND_ORDER: DirectionKind[] = ["emotional", "cinematic", "curiosity"];
-const SECTIONS: Section[] = ["titles", "description", "hashtags"];
 const iso = (d: Date) => d.toISOString();
 
 const notFound = (what = "Not found.") => new AppError("NOT_FOUND", what);
@@ -127,7 +126,7 @@ export async function listProjects(
     .select()
     .from(projects)
     .where(and(...conditions))
-    .orderBy(desc(projects.updatedAt));
+    .orderBy(desc(projects.updatedAt), desc(projects.id));
   return rows.map(({ id, type, title, status, createdAt, updatedAt }) => ({
     id,
     type,
@@ -289,23 +288,13 @@ export async function saveGeneration(
 /** A direction plus its project, only if the project is in this workspace. */
 export async function requireOwnedDirection(workspaceId: string, directionId: string) {
   const [row] = await getDb()
-    .select({ direction: directions, generation: generations, project: projects })
+    .select({ direction: directions, project: projects })
     .from(directions)
     .innerJoin(generations, eq(directions.generationId, generations.id))
     .innerJoin(projects, eq(generations.projectId, projects.id))
     .where(and(eq(directions.id, directionId), eq(projects.workspaceId, workspaceId)));
   if (!row) throw notFound("Not found.");
   return row;
-}
-
-async function toDirectionWithUndo(directionId: string): Promise<DirectionDTO> {
-  const db = getDb();
-  const [d] = await db.select().from(directions).where(eq(directions.id, directionId));
-  const revs = await db
-    .selectDistinct({ section: sectionRevisions.section })
-    .from(sectionRevisions)
-    .where(eq(sectionRevisions.directionId, directionId));
-  return toDirectionDTO(d, new Set(revs.map((r) => r.section)));
 }
 
 /** Saves only the fields that were sent, so other fields keep any newer edits. */
@@ -320,11 +309,20 @@ export async function patchDirection(
   if (patch.selectedTitle !== undefined) set.selectedTitle = patch.selectedTitle;
   if (patch.description !== undefined) set.description = patch.description;
   if (patch.hashtags) set.hashtags = patch.hashtags;
-  await getDb().transaction(async (tx) => {
-    await tx.update(directions).set(set).where(eq(directions.id, directionId));
+  return getDb().transaction(async (tx) => {
+    const [updated] = await tx
+      .update(directions)
+      .set(set)
+      .where(eq(directions.id, directionId))
+      .returning();
+    if (!updated) throw notFound();
     await tx.update(projects).set({ updatedAt: new Date() }).where(eq(projects.id, project.id));
+    const revs = await tx
+      .selectDistinct({ section: sectionRevisions.section })
+      .from(sectionRevisions)
+      .where(eq(sectionRevisions.directionId, directionId));
+    return toDirectionDTO(updated, new Set(revs.map((r) => r.section)));
   });
-  return toDirectionWithUndo(directionId);
 }
 
 /** The value of one section, in the shape stored in `section_revisions.previous`. */
@@ -359,8 +357,8 @@ export async function applyRegeneration(
   section: Section,
   next: { titles: string[] } | { description: string } | { hashtags: string[] },
 ): Promise<DirectionDTO> {
-  await requireOwnedDirection(workspaceId, directionId);
-  await getDb().transaction(async (tx) => {
+  const { project } = await requireOwnedDirection(workspaceId, directionId);
+  return getDb().transaction(async (tx) => {
     // Lock the row so the stored "previous" matches what we then overwrite.
     const [current] = await tx
       .select()
@@ -368,6 +366,7 @@ export async function applyRegeneration(
       .where(eq(directions.id, directionId))
       .for("update");
     if (!current) throw notFound();
+    const now = new Date();
     await tx.insert(sectionRevisions).values({
       directionId,
       section,
@@ -375,12 +374,19 @@ export async function applyRegeneration(
     });
     const value: SectionValue =
       "titles" in next ? { titles: next.titles, selectedTitle: 0 } : (next as SectionValue);
-    await tx
+    const [updated] = await tx
       .update(directions)
-      .set({ ...sectionColumns(section, value), updatedAt: new Date() })
-      .where(eq(directions.id, directionId));
+      .set({ ...sectionColumns(section, value), updatedAt: now })
+      .where(eq(directions.id, directionId))
+      .returning();
+    if (!updated) throw notFound();
+    await tx.update(projects).set({ updatedAt: now }).where(eq(projects.id, project.id));
+    const revs = await tx
+      .selectDistinct({ section: sectionRevisions.section })
+      .from(sectionRevisions)
+      .where(eq(sectionRevisions.directionId, directionId));
+    return toDirectionDTO(updated, new Set(revs.map((r) => r.section)));
   });
-  return toDirectionWithUndo(directionId);
 }
 
 /** Restores the newest revision for this section, then deletes that revision. */
@@ -389,9 +395,14 @@ export async function undoSection(
   directionId: string,
   section: Section,
 ): Promise<DirectionDTO> {
-  await requireOwnedDirection(workspaceId, directionId);
-  await getDb().transaction(async (tx) => {
-    await tx.select({ id: directions.id }).from(directions).where(eq(directions.id, directionId)).for("update");
+  const { project } = await requireOwnedDirection(workspaceId, directionId);
+  return getDb().transaction(async (tx) => {
+    const [locked] = await tx
+      .select({ id: directions.id })
+      .from(directions)
+      .where(eq(directions.id, directionId))
+      .for("update");
+    if (!locked) throw notFound();
     const [rev] = await tx
       .select()
       .from(sectionRevisions)
@@ -399,16 +410,22 @@ export async function undoSection(
       .orderBy(desc(sectionRevisions.createdAt), desc(sectionRevisions.id))
       .limit(1);
     if (!rev) throw notFound("Nothing to undo.");
-    await tx
+    const now = new Date();
+    const [updated] = await tx
       .update(directions)
-      .set({ ...sectionColumns(section, rev.previous as SectionValue), updatedAt: new Date() })
-      .where(eq(directions.id, directionId));
+      .set({ ...sectionColumns(section, rev.previous as SectionValue), updatedAt: now })
+      .where(eq(directions.id, directionId))
+      .returning();
+    if (!updated) throw notFound();
     await tx.delete(sectionRevisions).where(eq(sectionRevisions.id, rev.id));
+    await tx.update(projects).set({ updatedAt: now }).where(eq(projects.id, project.id));
+    const revs = await tx
+      .selectDistinct({ section: sectionRevisions.section })
+      .from(sectionRevisions)
+      .where(eq(sectionRevisions.directionId, directionId));
+    return toDirectionDTO(updated, new Set(revs.map((r) => r.section)));
   });
-  return toDirectionWithUndo(directionId);
 }
-
-export { SECTIONS };
 
 // --- Saved items ------------------------------------------------------------
 

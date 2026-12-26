@@ -107,7 +107,7 @@ export const directionPatchSchema = z
     titles: z.array(titleSchema).length(LIMITS.titlesPerDirection).optional(),
     selectedTitle: z.number().int().min(0).max(LIMITS.titlesPerDirection - 1).optional(),
     description: descriptionSchema.optional(),
-    hashtags: z.array(hashtagSchema).max(LIMITS.hashtagsFinalMax).optional(),
+    hashtags: z.array(hashtagSchema).max(LIMITS.hashtagsPerDirectionMax).optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: "Nothing to update" });
 
@@ -168,10 +168,8 @@ export type Section = z.infer<typeof sectionSchema>;
 export type Provider = z.infer<typeof providerSchema>;
 export type Brief = z.infer<typeof briefSchema>;
 export type Link = z.infer<typeof linkSchema>;
-export type Direction = z.infer<typeof directionSchema>;
 export type Directions = z.infer<typeof directionsSchema>;
 export type SectionOutput = { titles: string[] } | { description: string } | { hashtags: string[] };
-export type ProjectUpdate = z.infer<typeof projectUpdateSchema>;
 export type DirectionPatch = z.infer<typeof directionPatchSchema>;
 export type SavedCreate = z.infer<typeof savedCreateSchema>;
 export type Profile = z.infer<typeof profileSchema>;

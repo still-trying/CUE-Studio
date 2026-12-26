@@ -9,7 +9,9 @@ export async function readJson<T>(req: Request, schema: ZodType<T>): Promise<T> 
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > LIMITS.bodyMaxBytes) throw new AppError("VALIDATION", "Request is too large.");
   const raw = await req.text();
-  if (raw.length > LIMITS.bodyMaxBytes) throw new AppError("VALIDATION", "Request is too large.");
+  if (Buffer.byteLength(raw, "utf8") > LIMITS.bodyMaxBytes) {
+    throw new AppError("VALIDATION", "Request is too large.");
+  }
   let data: unknown;
   try {
     data = JSON.parse(raw);

@@ -32,7 +32,7 @@ const MESSAGES: Record<ClientErrorCode, string> = {
 };
 
 export function messageFor(err: unknown): string {
-  return err instanceof ClientError ? MESSAGES[err.code] : MESSAGES.INTERNAL;
+  return err instanceof ClientError ? err.message || MESSAGES[err.code] : MESSAGES.INTERNAL;
 }
 
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
@@ -51,16 +51,23 @@ async function call<T>(url: string, body?: unknown, method: Method = "POST"): Pr
     throw new ClientError("OFFLINE", MESSAGES.OFFLINE);
   }
   if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as { error?: { code?: ClientErrorCode } } | null;
+    const data = (await res.json().catch(() => null)) as {
+      error?: { code?: ClientErrorCode; message?: string };
+    } | null;
     const code = data?.error?.code && data.error.code in MESSAGES ? data.error.code : "INTERNAL";
-    throw new ClientError(code, MESSAGES[code]);
+    const serverMessage = typeof data?.error?.message === "string" ? data.error.message.trim() : "";
+    throw new ClientError(code, serverMessage || MESSAGES[code]);
   }
   return (await res.json()) as T;
 }
 
-/** Makes sure the workspace cookie exists. Call before any other request. */
+/** Makes sure the workspace cookie exists. Shares one in-flight call so parallel mounts don't mint multiple workspaces. */
+let sessionInFlight: Promise<void> | null = null;
 export function ensureSession(): Promise<void> {
-  return call("/api/session");
+  sessionInFlight ??= call<void>("/api/session").finally(() => {
+    sessionInFlight = null;
+  });
+  return sessionInFlight;
 }
 
 /** POST /api/projects returns `{ id }`. */
