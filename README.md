@@ -1,2 +1,21 @@
-# CUE-Studio
-I am  building an AI-powered creative assistant that helps musicians and filmmakers turn their ideas into promotional content.  The objective is not to create another basic AI wrapper with one input field and a Generate button.  I want to create a polished, functional product with thoughtful UX, a clear design system and a complete user journey.
+# CUE Studio
+
+From creative idea to audience-ready. CUE Studio turns a song or film brief into an editable YouTube release kit.
+
+Status: walking skeleton (Task 0). See `implementation_plan.md`.
+
+## Setup
+```
+npm install
+cp .env.example .env.local   # fill in values
+npm run dev
+```
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Develop |
+| `npm test` | Test (`vitest run`) |
+| `npm run lint` | Lint |
+| `npm run build` | Build |
+
+Specs: `prd.md`, `ARCHITECTURE.md`, `FLOWS.md`, `DESIGN.md`, `schema.md`. Rules for agents: `AGENTS.md`.
