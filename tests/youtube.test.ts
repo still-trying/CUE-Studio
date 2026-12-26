@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "@/lib/limits";
-import { briefSchema, directionsSchema, titleSchema } from "@/lib/schemas";
+import { briefSchema, directionPatchSchema, directionsSchema, titleSchema } from "@/lib/schemas";
 import { clampText, countChars } from "@/lib/text";
 import { composeDescription, mergeHashtags } from "@/lib/youtube";
 
@@ -141,5 +141,14 @@ describe("directionsSchema", () => {
     many.directions[0].hashtags = Array.from({ length: 13 }, (_, i) => `#t${i}`);
     expect(directionsSchema.safeParse(few).success).toBe(false);
     expect(directionsSchema.safeParse(many).success).toBe(false);
+  });
+});
+
+describe("directionPatchSchema", () => {
+  it("accepts 12 hashtags and rejects 13", () => {
+    const twelve = Array.from({ length: LIMITS.hashtagsPerDirectionMax }, (_, i) => `#t${i}`);
+    const thirteen = [...twelve, "#t12"];
+    expect(directionPatchSchema.safeParse({ hashtags: twelve }).success).toBe(true);
+    expect(directionPatchSchema.safeParse({ hashtags: thirteen }).success).toBe(false);
   });
 });

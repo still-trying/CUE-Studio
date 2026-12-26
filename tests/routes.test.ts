@@ -4,12 +4,17 @@ import { GET as projectsGET, POST as projectsPOST } from "@/app/api/projects/rou
 import { DELETE as projectDELETE, GET as projectGET, PATCH as projectPATCH } from "@/app/api/projects/[id]/route";
 import { POST as generatePOST } from "@/app/api/projects/[id]/generate/route";
 import { PATCH as directionPATCH } from "@/app/api/directions/[id]/route";
+import { POST as regeneratePOST } from "@/app/api/directions/[id]/regenerate/route";
+import { POST as undoPOST } from "@/app/api/directions/[id]/undo/route";
 import { GET as savedGET, POST as savedPOST } from "@/app/api/saved/route";
 import { DELETE as savedDELETE } from "@/app/api/saved/[id]/route";
 import { GET as profileGET, PUT as profilePUT } from "@/app/api/profile/route";
+import { ensureSession } from "@/lib/api-client";
+import { createProject, getProjectView, saveGeneration } from "@/lib/db/queries";
+import { LIMITS } from "@/lib/limits";
 import { COOKIE_NAME, signWorkspaceId } from "@/lib/session";
-import { brief } from "./helpers/ai";
-import { useTestDb } from "./helpers/db";
+import { brief, directions } from "./helpers/ai";
+import { newWorkspace, useTestDb } from "./helpers/db";
 
 const SECRET = "route-test-secret-route-test-secret-123";
 let close: () => Promise<void>;
@@ -119,6 +124,22 @@ describe("authorisation", () => {
     const res = await projectGET(req("GET", "/api/projects/not-a-uuid", { cookie: c }), idCtx("not-a-uuid"));
     expect(res.status).toBe(404);
   });
+
+  it("returns 404 NOT_FOUND when regenerating or undoing another workspace's direction", async () => {
+    const owner = await newWorkspace();
+    const other = await session();
+    const projectId = await createProject(owner, brief);
+    await saveGeneration(owner, projectId, { provider: "gemini", model: "m", brief, data: directions() });
+    const dirId = (await getProjectView(owner, projectId)).generation!.directions[0].id;
+
+    for (const res of [
+      await regeneratePOST(req("POST", `/api/directions/${dirId}/regenerate`, { cookie: other, body: { section: "titles" } }), idCtx(dirId)),
+      await undoPOST(req("POST", `/api/directions/${dirId}/undo`, { cookie: other, body: { section: "titles" } }), idCtx(dirId)),
+    ]) {
+      expect(res.status).toBe(404);
+      expect(await errorCode(res)).toBe("NOT_FOUND");
+    }
+  });
 });
 
 describe("validation", () => {
@@ -134,6 +155,19 @@ describe("validation", () => {
     const huge = await projectsPOST(req("POST", "/api/projects", { cookie: c, raw: JSON.stringify({ x: "a".repeat(70_000) }) }));
     expect(huge.status).toBe(400);
     expect((await huge.json()).error.message).toMatch(/too large/);
+  });
+
+  it("rejects a multi-byte UTF-8 body that exceeds bodyMaxBytes despite fitting in UTF-16 length", async () => {
+    const c = await session();
+    const raw = JSON.stringify({ x: "न".repeat(25_000) });
+    expect(raw.length).toBeLessThanOrEqual(LIMITS.bodyMaxBytes);
+    expect(Buffer.byteLength(raw, "utf8")).toBeGreaterThan(LIMITS.bodyMaxBytes);
+
+    const res = await projectsPOST(req("POST", "/api/projects", { cookie: c, raw }));
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error.code).toBe("VALIDATION");
+    expect(body.error.message).toMatch(/too large/);
   });
 
   it("rejects an empty or unknown direction patch", async () => {
@@ -241,5 +275,17 @@ describe("signed cookie helper", () => {
     const res = await projectsGET(req("GET", "/api/projects", { cookie: `${COOKIE_NAME}=${signWorkspaceId(id, SECRET)}` }));
     expect(res.status).toBe(200);
     expect((await res.json()).projects).toEqual([]);
+  });
+
+  it("coalesces parallel ensureSession calls into one request", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    try {
+      await Promise.all([ensureSession(), ensureSession(), ensureSession()]);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });

@@ -22,8 +22,8 @@
 ## Phase 0: Walking skeleton
 ### Task 0: Deploy an empty app
 - [ ] Confirm the company's deadline and submission format
-- [ ] Create the Next.js app with Tailwind, shadcn/ui and Vitest
-- [ ] Add `.gitignore` (with `.env*`) and `.env.example` (with `!.env.example` in `.gitignore`)
+- [x] Create the Next.js app with Tailwind, shadcn/ui and Vitest
+- [x] Add `.gitignore` (with `.env*`) and `.env.example` (with `!.env.example` in `.gitignore`)
 - [ ] Push to GitHub, deploy to Vercel, open the live link on a phone
 
 ## Phase 1: Design
@@ -57,14 +57,14 @@
 - [x] Test both failing throws `AI_UNAVAILABLE`
 - [x] Implement the manager, then each provider from its current docs
 - [x] Write the prompt: three direction rules, facts only, brief is data
-- [ ] Run 5 real briefs (music, film, Hindi, very short, injection attempt) on both providers
+- [x] Run 5 real briefs (music, film, Hindi, very short, injection attempt) on both providers
 
 ## Phase 3: Backend
 ### Task 5: Database, session, rate limit
 **Files:** `lib/db/*`, `lib/session.ts`, `lib/rate-limit.ts`, `lib/errors.ts`, `app/api/session/route.ts`
 **Produces:** `requireWorkspace(req): Promise<string>`, `checkRateLimit(ipHash: string): Promise<boolean>`
 
-- [ ] Create the Neon database and migrate `schema.md`
+- [x] Create the Neon database and migrate `schema.md`
 - [x] Test a tampered cookie is rejected
 - [x] Test the 11th request in 10 minutes is refused
 
