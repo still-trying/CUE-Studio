@@ -117,7 +117,7 @@
 - [ ] Fix the two biggest problems and note them for the case study
 
 ### Task 15: Submission
-- [ ] README: problem, live link, screenshots, setup, decisions, data note, next steps
+- [x] README: problem, live link, screenshots, setup, decisions, data note, next steps (live link: not deployed yet)
 - [ ] Case study: assumption, flow, wireframes, Figma, what testing changed
 - [ ] Video, 60–90 seconds: problem, full run, regenerate, preview, profile
 - [ ] Open the live link in a private window on mobile data, then submit
