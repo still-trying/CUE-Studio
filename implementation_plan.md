@@ -65,8 +65,8 @@
 **Produces:** `requireWorkspace(req): Promise<string>`, `checkRateLimit(ipHash: string): Promise<boolean>`
 
 - [ ] Create the Neon database and migrate `schema.md`
-- [ ] Test a tampered cookie is rejected
-- [ ] Test the 11th request in 10 minutes is refused
+- [x] Test a tampered cookie is rejected
+- [x] Test the 11th request in 10 minutes is refused
 
 ### Task 6: Project and generation routes
 **Files:** `app/api/projects/**`

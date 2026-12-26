@@ -23,6 +23,11 @@ export const LIMITS = {
   /** Per-provider time budget in ms; the route's maxDuration is 60 s. */
   aiTimeoutMs: 20_000,
 
+  /** AI request limits (ARCHITECTURE.md section 8). */
+  aiPerIpPerWindow: 10,
+  aiWindowMinutes: 10,
+  aiGlobalPerDay: 200,
+
   profileNameMax: 100,
   profileToneMax: 200,
   profileLinksMax: 6,

@@ -19,8 +19,11 @@ CUE Studio turns a song or film brief into an editable YouTube release kit.
 | Test | `npm test` (set up as `vitest run`) |
 | Lint | `npm run lint` |
 | Build | `npm run build` |
+| Live AI check (uses quota) | `npm run test:live` |
+| Generate a migration after editing `src/lib/db/schema.ts` | `npm run db:generate` |
+| Apply migrations | `npm run db:migrate` |
 
-Add the migration commands here once Drizzle is configured.
+Never use `drizzle-kit push` or drop tables without approval.
 
 ## Conventions
 - TypeScript strict; no `any`.
