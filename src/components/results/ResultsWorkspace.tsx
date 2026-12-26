@@ -367,7 +367,7 @@ export function ResultsWorkspace({ projectId }: { projectId: string }) {
           </div>
         </div>
 
-        <aside className={cn("min-w-0 xl:sticky xl:top-8 xl:self-start", mobileView === "edit" && "hidden xl:block")}>
+        <aside aria-label="YouTube preview" className={cn("min-w-0 xl:sticky xl:top-8 xl:self-start", mobileView === "edit" && "hidden xl:block")}>
           <YouTubePreview channel={profile.studioName} title={title} hashtags={finalTags} description={finalDesc} />
         </aside>
       </div>

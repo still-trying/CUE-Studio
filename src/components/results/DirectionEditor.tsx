@@ -2,6 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { Textarea, Input } from "@/components/ui/field";
 import type { ProfileDTO } from "@/lib/api-types";
 import { saveItem } from "@/lib/api-client";
@@ -67,10 +68,15 @@ export function DirectionEditor({ direction: d, errors, profile, projectId, busy
 
   const retryable = (s: Section) =>
     sectionError[s] ? (
-      <p role="alert" className="flex items-start gap-2 rounded-md border border-danger px-3 py-2 text-sm text-danger">
-        <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-        {sectionError[s]}
-      </p>
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-danger px-3 py-2 text-sm">
+        <p role="alert" className="flex flex-1 items-start gap-2 text-danger">
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {sectionError[s]}
+        </p>
+        <Button type="button" variant="secondary" size="sm" onClick={() => onRegenerate(s)} disabled={Boolean(busy[s])}>
+          Retry
+        </Button>
+      </div>
     ) : null;
 
   return (

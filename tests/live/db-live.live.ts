@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { getDb } from "@/lib/db/client";
 import { ensureWorkspace, incrementRateLimit } from "@/lib/db/queries";
@@ -10,12 +10,20 @@ import { checkRateLimit } from "@/lib/rate-limit";
 // Needs a reachable DATABASE_URL with the migration applied.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
+// Neon is unreachable from some networks (including Make's sandbox). Probe first, and skip loudly.
+const reachable = await Promise.race([
+  getDb().execute(sql`select 1`).then(() => true, () => false),
+  new Promise<boolean>((r) => setTimeout(() => r(false), 10_000)),
+]);
+if (!reachable) console.warn("SKIPPED database checks: DATABASE_URL is not reachable from here. Run them where Neon is reachable.");
+
 const created: string[] = [];
 afterAll(async () => {
+  if (!reachable) return;
   for (const id of created) await getDb().delete(workspaces).where(eq(workspaces.id, id));
 });
 
-describe("live: database", () => {
+describe.skipIf(!reachable)("live: database", () => {
   it("ensureWorkspace is idempotent", async () => {
     const id = randomUUID();
     created.push(id);

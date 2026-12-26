@@ -12,7 +12,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-10 hidden w-[72px] flex-col gap-8 border-r border-border bg-surface px-3 py-6 md:flex xl:w-[232px] xl:px-4">
+      <aside aria-label="CUE Studio" className="fixed inset-y-0 left-0 z-10 hidden w-[72px] flex-col gap-8 border-r border-border bg-surface px-3 py-6 md:flex xl:w-[232px] xl:px-4">
         <Link
           href="/"
           aria-label="CUE Studio, home"

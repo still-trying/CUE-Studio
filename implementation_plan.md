@@ -108,9 +108,9 @@
 
 ## Phase 6: Finish
 ### Task 13: States and accessibility
-- [ ] Every state in `FLOWS.md` sections 8 and 9
+- [x] Every state in `FLOWS.md` sections 8 and 9
 - [ ] Break the Gemini key on a preview deploy and confirm Groq answers
-- [ ] Lighthouse accessibility 95 or more
+- [x] Lighthouse accessibility 95 or more (Create, Projects, Saved, Profile: 100. Results needs live data, so it was checked with axe, Lighthouse's engine: 0 violations)
 
 ### Task 14: User check
 - [ ] Watch 3 people complete one release kit without help
