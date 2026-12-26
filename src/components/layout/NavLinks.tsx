@@ -1,0 +1,78 @@
+"use client";
+
+import { Bookmark, Building2, FolderOpen, SquarePen, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/", label: "Create", icon: SquarePen },
+  { href: "/projects", label: "Projects", icon: FolderOpen },
+  { href: "/saved", label: "Saved", icon: Bookmark },
+  { href: "/profile", label: "Studio Profile", icon: Building2 },
+];
+
+function isActive(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Sidebar on tablet and desktop; icon-only until 1200 px. */
+export function SidebarNav() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Main" className="flex flex-col gap-1">
+      {ITEMS.map(({ href, label, icon: Icon }) => {
+        const active = isActive(pathname, href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            title={label}
+            className={cn(
+              "relative flex h-11 items-center justify-center gap-3 rounded-md px-3 text-base transition-colors duration-150 ease-out xl:justify-start",
+              active ? "bg-surface-2 text-foreground" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
+            )}
+          >
+            {active ? <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" /> : null}
+            <Icon aria-hidden className={cn("size-5 shrink-0", active && "text-primary")} />
+            <span className="sr-only xl:not-sr-only">{label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Bottom bar under 768 px. */
+export function BottomNav() {
+  const pathname = usePathname();
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      <ul className="grid grid-cols-4">
+        {ITEMS.map(({ href, label, icon: Icon }) => {
+          const active = isActive(pathname, href);
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-xs font-medium",
+                  active ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                {active ? <span aria-hidden className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-primary" /> : null}
+                <Icon aria-hidden className="size-5" />
+                <span className="max-w-full truncate">{label === "Studio Profile" ? "Profile" : label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

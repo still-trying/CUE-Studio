@@ -74,6 +74,9 @@
   --font-sans: var(--font-inter), sans-serif;
   --font-heading: var(--font-space-grotesk), sans-serif;
 
+  /* DESIGN.md: sidebar becomes full width at 1200 px (md stays 768 px). */
+  --breakpoint-xl: 75rem;
+
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: var(--radius);
@@ -95,5 +98,39 @@
   h2,
   h3 {
     font-family: var(--font-heading);
+  }
+  /* Visible 2 px accent focus ring everywhere (DESIGN.md section 8). */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+/* The cue line: the one decorative motion (DESIGN.md section 6). */
+@keyframes cue-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.cue-line {
+  height: 2px;
+  background: var(--primary);
+  transform-origin: left;
+}
+
+.cue-line[data-active="true"] {
+  animation: cue-draw 1.6s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cue-line[data-active="true"] {
+    animation: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
   }
 }

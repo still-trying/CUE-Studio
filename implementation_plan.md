@@ -76,9 +76,9 @@
 
 ## Phase 4: Main interface
 ### Task 7: Layout and Create
-- [ ] Tokens, fonts, sidebar and bottom bar
-- [ ] Brief form with type switch, validation, draft kept, example brief
-- [ ] Verify by keyboard only and at 360 px
+- [x] Tokens, fonts, sidebar and bottom bar
+- [x] Brief form with type switch, validation, draft kept, example brief
+- [x] Verify by keyboard only and at 360 px
 
 ### Task 8: Results, edit, copy
 - [ ] `PATCH /api/directions/[id]` with autosave

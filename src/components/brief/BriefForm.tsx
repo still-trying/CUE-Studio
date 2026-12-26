@@ -1,0 +1,231 @@
+"use client";
+
+import { ChevronDown, CircleAlert, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { describedBy, Field, Input, Textarea } from "@/components/ui/field";
+import { createProject, ensureSession, generateDirections, messageFor } from "@/lib/api-client";
+import {
+  copyFor,
+  DRAFT_KEY,
+  emptyDraft,
+  isEmptyDraft,
+  MAX_BY_FIELD,
+  parseDraft,
+  validateDraft,
+  type BriefDraft,
+  type FieldErrors,
+  type FieldName,
+} from "@/lib/brief-form";
+import { exampleDraft } from "@/lib/example-briefs";
+import { countChars } from "@/lib/text";
+import { TypeSwitch } from "./TypeSwitch";
+
+const LANGUAGES = ["English", "Hindi", "Spanish", "French", "German", "Portuguese", "Tamil", "Bengali"];
+const MORE_FIELDS: FieldName[] = ["creator", "genre", "mood", "tone", "audience"];
+
+const subscribeNothing = () => () => {};
+
+/** False while rendering on the server and during hydration, true afterwards. */
+function useHydrated() {
+  return useSyncExternalStore(subscribeNothing, () => true, () => false);
+}
+
+export function BriefForm() {
+  const hydrated = useHydrated();
+  // After hydration, remount with the unsent brief from localStorage.
+  const initial = hydrated ? parseDraft(window.localStorage.getItem(DRAFT_KEY)) : emptyDraft();
+  return <BriefFormInner key={hydrated ? "client" : "server"} initial={initial} persist={hydrated} />;
+}
+
+function BriefFormInner({ initial, persist }: { initial: BriefDraft; persist: boolean }) {
+  const router = useRouter();
+  const [draft, setDraft] = useState<BriefDraft>(initial);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [showMore, setShowMore] = useState(() => MORE_FIELDS.some((f) => initial[f].trim() !== ""));
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+  const inFlight = useRef(false);
+  /** A project already created for this exact brief, so Retry does not duplicate it. */
+  const created = useRef<{ key: string; id: string } | null>(null);
+
+  // Keep the unsent brief saved as the user types (only once hydrated).
+  useEffect(() => {
+    if (!persist) return;
+    if (isEmptyDraft(draft)) window.localStorage.removeItem(DRAFT_KEY);
+    else window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  }, [draft, persist]);
+
+  const copy = copyFor(draft.type);
+
+  function update(next: BriefDraft) {
+    setDraft(next);
+    if (submitted) {
+      const r = validateDraft(next);
+      setErrors(r.ok ? {} : r.errors);
+    }
+    setFormError("");
+  }
+
+  function setField(field: FieldName, value: string) {
+    update({ ...draft, [field]: value });
+  }
+
+  function useExample() {
+    const next = exampleDraft(draft.type);
+    setErrors({});
+    setSubmitted(false);
+    setFormError("");
+    setShowMore(MORE_FIELDS.some((f) => next[f].trim() !== ""));
+    setDraft(next);
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (inFlight.current) return; // double click: one request only
+
+    setSubmitted(true);
+    const result = validateDraft(draft);
+    if (!result.ok) {
+      setErrors(result.errors);
+      if (result.first && MORE_FIELDS.includes(result.first)) setShowMore(true);
+      // Wait a frame so a just-opened "More options" panel is in the DOM.
+      requestAnimationFrame(() => document.getElementById(`field-${result.first}`)?.focus());
+      return;
+    }
+
+    inFlight.current = true;
+    setSubmitting(true);
+    setFormError("");
+    try {
+      const key = JSON.stringify(result.brief);
+      await ensureSession();
+      if (created.current?.key !== key) {
+        created.current = { key, id: await createProject(result.brief) };
+      }
+      await generateDirections(created.current.id);
+      window.localStorage.removeItem(DRAFT_KEY);
+      router.push(`/projects/${created.current.id}`);
+      // Stay in the submitting state while the page changes.
+    } catch (err) {
+      setFormError(messageFor(err));
+      inFlight.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  const fieldProps = (f: FieldName, hint?: string) => ({
+    id: `field-${f}`,
+    value: draft[f],
+    onChange: (e: { target: { value: string } }) => setField(f, e.target.value),
+    ...describedBy(`field-${f}`, Boolean(hint), Boolean(errors[f])),
+  });
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      aria-busy={submitting}
+      className="relative max-w-[640px] overflow-hidden rounded-[10px] border border-border bg-surface"
+    >
+      <div aria-hidden className="cue-line absolute inset-x-0 top-0" data-active={submitting} />
+
+      <div className="flex flex-col gap-6 p-4 sm:p-6">
+        <TypeSwitch value={draft.type} onChange={(type) => update({ ...draft, type })} />
+
+        <Field
+          id="field-title"
+          label={copy.title.label}
+          required
+          error={errors.title}
+          count={{ value: countChars(draft.title), max: MAX_BY_FIELD.title }}
+        >
+          <Input
+            {...fieldProps("title")}
+            placeholder={copy.title.placeholder}
+            autoComplete="off"
+          />
+        </Field>
+
+        <Field
+          id="field-synopsis"
+          label={copy.synopsis.label}
+          required
+          hint={copy.synopsis.hint}
+          error={errors.synopsis}
+          count={{ value: countChars(draft.synopsis), max: MAX_BY_FIELD.synopsis }}
+        >
+          <Textarea {...fieldProps("synopsis", copy.synopsis.hint)} />
+        </Field>
+
+        <Field id="field-language" label={copy.language.label} required hint={copy.language.hint} error={errors.language}>
+          <Input {...fieldProps("language", copy.language.hint)} list="language-options" autoComplete="off" />
+          <datalist id="language-options">
+            {LANGUAGES.map((l) => (
+              <option key={l} value={l} />
+            ))}
+          </datalist>
+        </Field>
+
+        <div className="flex flex-col gap-4">
+          <button
+            type="button"
+            onClick={() => setShowMore((v) => !v)}
+            aria-expanded={showMore}
+            aria-controls="more-options"
+            className="flex min-h-11 w-fit items-center gap-2 rounded-md text-sm font-medium text-foreground"
+          >
+            <ChevronDown
+              aria-hidden
+              className={`size-4 transition-transform duration-150 ease-out ${showMore ? "rotate-180" : ""}`}
+            />
+            More options
+          </button>
+          {showMore ? (
+            <div id="more-options" className="flex flex-col gap-6">
+              {MORE_FIELDS.map((f) => (
+                <Field
+                  key={f}
+                  id={`field-${f}`}
+                  label={copy[f].label}
+                  error={errors[f]}
+                  count={{ value: countChars(draft[f]), max: MAX_BY_FIELD[f] }}
+                >
+                  <Input {...fieldProps(f)} placeholder={copy[f].placeholder} autoComplete="off" />
+                </Field>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-border pt-6">
+          <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">
+            {submitting ? "Writing three directions…" : ""}
+          </p>
+          {formError ? (
+            <p role="alert" className="flex items-start gap-2 rounded-md border border-danger px-3 py-2 text-sm text-danger">
+              <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {formError}
+            </p>
+          ) : null}
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
+              {submitting ? <Loader2 aria-hidden className="animate-spin" /> : null}
+              {submitting ? "Generating" : "Generate"}
+            </Button>
+            <Button type="button" variant="secondary" onClick={useExample} disabled={submitting} className="w-full sm:w-auto">
+              Try an example
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Results are suggestions for you to check. Free AI services may keep what you send, so
+            leave out confidential unreleased material.
+          </p>
+        </div>
+      </div>
+    </form>
+  );
+}
