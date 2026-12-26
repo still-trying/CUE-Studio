@@ -1,0 +1,10 @@
+{
+  "description": "Helps teams review project files one by one, clarify requirements before development, and manage code through GitHub.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
