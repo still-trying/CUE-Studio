@@ -232,3 +232,25 @@ describe("studio profile", () => {
     expect((await getProfile(b)).studioName).toBe("");
   });
 });
+
+describe("studio profile reaches the next copy and preview", () => {
+  it("a changed link shows up in the project view and in the final description", async () => {
+    const { finalDescription, finalHashtags } = await import("@/lib/direction-edit");
+    const ws = await newWorkspace();
+    const id = await createProject(ws, brief);
+    await generateForProject(ws, id, [returns(directions("A")).p]);
+    const base = { studioName: "S", defaultLanguage: "English", defaultTone: "", hashtags: ["#studio"] };
+
+    await saveProfile(ws, { ...base, links: [{ label: "Old", url: "https://old.example.com" }] });
+    let view = await getProjectView(ws, id);
+    expect(finalDescription(view.generation!.directions[0], view.profile.links)).toContain("Old: https://old.example.com");
+
+    await saveProfile(ws, { ...base, links: [{ label: "New", url: "https://new.example.com" }], hashtags: ["#fresh"] });
+    view = await getProjectView(ws, id);
+    const d = view.generation!.directions[0];
+    const text = finalDescription(d, view.profile.links);
+    expect(text).toContain("New: https://new.example.com");
+    expect(text).not.toContain("old.example.com");
+    expect(finalHashtags(d, view.profile.hashtags)[0]).toBe("#fresh");
+  });
+});

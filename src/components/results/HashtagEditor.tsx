@@ -13,14 +13,16 @@ export function HashtagEditor({
   onChange,
   disabled,
   describedBy,
+  max = LIMITS.hashtagsPerDirectionMax,
 }: {
   tags: string[];
   onChange: (tags: string[]) => void;
   disabled?: boolean;
   describedBy?: string;
+  max?: number;
 }) {
   const [text, setText] = useState("");
-  const full = tags.length >= LIMITS.hashtagsPerDirectionMax;
+  const full = tags.length >= max;
 
   function add() {
     if (!text.trim() || full) return;
@@ -57,7 +59,7 @@ export function HashtagEditor({
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={full ? `Limit of ${LIMITS.hashtagsPerDirectionMax} reached` : "Add a hashtag"}
+          placeholder={full ? `Limit of ${max} reached` : "Add a hashtag"}
           aria-label="New hashtag"
           aria-describedby={describedBy}
           disabled={disabled || full}

@@ -98,13 +98,13 @@
 
 ## Phase 5: Reuse features
 ### Task 11: Studio profile
-- [ ] Route and page; reject non-`https://` links (test)
-- [ ] Verify a changed link appears in the next copy
+- [x] Route and page; reject non-`https://` links (test)
+- [x] Verify a changed link appears in the next copy
 
 ### Task 12: Projects and Saved
-- [ ] Search, filters, status, delete confirmation
-- [ ] Save, copy, remove
-- [ ] Test saved items survive project deletion
+- [x] Search, filters, status, delete confirmation
+- [x] Save, copy, remove
+- [x] Test saved items survive project deletion
 
 ## Phase 6: Finish
 ### Task 13: States and accessibility

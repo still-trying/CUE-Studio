@@ -1,10 +1,11 @@
 import { PageHeader } from "@/components/layout/PageHeader";
+import { ProfileForm } from "@/components/profile/ProfileForm";
 
-export default function Page() {
+export default function ProfilePage() {
   return (
     <>
-      <PageHeader title="Studio Profile" />
-      <p className="text-muted-foreground">Studio settings are coming soon.</p>
+      <PageHeader title="Studio Profile" subtitle="Set this once. Your links, tone and hashtags are used on every release kit." />
+      <ProfileForm />
     </>
   );
 }

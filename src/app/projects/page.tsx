@@ -1,10 +1,11 @@
 import { PageHeader } from "@/components/layout/PageHeader";
+import { ProjectList } from "@/components/projects/ProjectList";
 
-export default function Page() {
+export default function ProjectsPage() {
   return (
     <>
-      <PageHeader title="Projects" />
-      <p className="text-muted-foreground">No projects yet.</p>
+      <PageHeader title="Projects" subtitle="Your briefs and results, newest first." />
+      <ProjectList />
     </>
   );
 }

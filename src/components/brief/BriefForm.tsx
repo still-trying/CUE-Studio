@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { describedBy, Field, Input, Textarea } from "@/components/ui/field";
-import { createProject, ensureSession, generateDirections, messageFor, updateProject } from "@/lib/api-client";
+import { createProject, ensureSession, generateDirections, getProfile, messageFor, updateProject } from "@/lib/api-client";
 import {
   copyFor,
+  DEFAULT_LANGUAGE,
   draftFromBrief,
   DRAFT_KEY,
   emptyDraft,
@@ -62,6 +63,24 @@ function BriefFormInner({ initial, persist, edit }: { initial: BriefDraft; persi
   const inFlight = useRef(false);
   /** A project already created for this exact brief, so Retry does not duplicate it. */
   const created = useRef<{ key: string; id: string } | null>(null);
+
+  // A fresh form starts in the studio's default language.
+  useEffect(() => {
+    if (!persist || edit) return;
+    let cancelled = false;
+    ensureSession()
+      .then(getProfile)
+      .then((profile) => {
+        if (cancelled || !profile.defaultLanguage) return;
+        setDraft((d) =>
+          isEmptyDraft(d) && d.language === DEFAULT_LANGUAGE ? { ...d, language: profile.defaultLanguage } : d,
+        );
+      })
+      .catch(() => {}); // The form works without it.
+    return () => {
+      cancelled = true;
+    };
+  }, [persist, edit]);
 
   // Keep the unsent brief saved as the user types (only once hydrated).
   useEffect(() => {
