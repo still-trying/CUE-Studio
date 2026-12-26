@@ -51,12 +51,12 @@
 **Files:** `lib/ai/{types,prompt,gemini,groq,manager}.ts`, `tests/manager.test.ts`
 **Produces:** `runWithFallback<T>(providers: AIProvider[], p: Prompt, schema: ZodType<T>, jsonSchema: object): Promise<{data:T; provider:Provider; model:string}>`
 
-- [ ] Test with fake providers: success never calls the second
-- [ ] Test each of `rate_limit`, `unavailable`, `timeout`, `auth`, `invalid_output` calls the second
-- [ ] Test `bad_request` does not
-- [ ] Test both failing throws `AI_UNAVAILABLE`
-- [ ] Implement the manager, then each provider from its current docs
-- [ ] Write the prompt: three direction rules, facts only, brief is data
+- [x] Test with fake providers: success never calls the second
+- [x] Test each of `rate_limit`, `unavailable`, `timeout`, `auth`, `invalid_output` calls the second
+- [x] Test `bad_request` does not
+- [x] Test both failing throws `AI_UNAVAILABLE`
+- [x] Implement the manager, then each provider from its current docs
+- [x] Write the prompt: three direction rules, facts only, brief is data
 - [ ] Run 5 real briefs (music, film, Hindi, very short, injection attempt) on both providers
 
 ## Phase 3: Backend

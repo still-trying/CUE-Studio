@@ -20,6 +20,9 @@ export const LIMITS = {
   /** Final merged hashtags (our rule, well under YouTube's 60). */
   hashtagsFinalMax: 15,
 
+  /** Per-provider time budget in ms; the route's maxDuration is 60 s. */
+  aiTimeoutMs: 20_000,
+
   profileNameMax: 100,
   profileToneMax: 200,
   profileLinksMax: 6,

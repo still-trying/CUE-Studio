@@ -126,9 +126,11 @@ type ErrorKind = 'rate_limit'|'unavailable'|'timeout'|'auth'|'invalid_output'|'b
 ```
 DATABASE_URL=
 COOKIE_SECRET=
-GEMINI_API_KEY=
+APP_GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.1-flash-lite
 GROQ_API_KEY=
 GROQ_MODEL=openai/gpt-oss-20b
 ```
+`APP_GEMINI_API_KEY` is named with the `APP_` prefix on purpose: in Make's sandbox, `GEMINI_API_KEY` is the platform's own credential, so the app never reads that name.
+
 Check both model IDs and your free-tier limits in the provider consoles before building. Models get retired.
