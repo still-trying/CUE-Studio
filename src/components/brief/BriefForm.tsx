@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { describedBy, Field, Input, Textarea } from "@/components/ui/field";
-import { createProject, ensureSession, generateDirections, messageFor } from "@/lib/api-client";
+import { createProject, ensureSession, generateDirections, messageFor, updateProject } from "@/lib/api-client";
 import {
   copyFor,
+  draftFromBrief,
   DRAFT_KEY,
   emptyDraft,
   isEmptyDraft,
@@ -19,6 +20,7 @@ import {
   type FieldName,
 } from "@/lib/brief-form";
 import { exampleDraft } from "@/lib/example-briefs";
+import type { Brief } from "@/lib/schemas";
 import { countChars } from "@/lib/text";
 import { TypeSwitch } from "./TypeSwitch";
 
@@ -32,14 +34,23 @@ function useHydrated() {
   return useSyncExternalStore(subscribeNothing, () => true, () => false);
 }
 
-export function BriefForm() {
+/** Set when the form edits an existing project's brief instead of creating a new one. */
+export interface EditMode {
+  projectId: string;
+  brief: Brief;
+  onGenerated: () => void;
+  onCancel: () => void;
+}
+
+export function BriefForm({ edit }: { edit?: EditMode }) {
   const hydrated = useHydrated();
+  if (edit) return <BriefFormInner initial={draftFromBrief(edit.brief)} persist={false} edit={edit} />;
   // After hydration, remount with the unsent brief from localStorage.
   const initial = hydrated ? parseDraft(window.localStorage.getItem(DRAFT_KEY)) : emptyDraft();
   return <BriefFormInner key={hydrated ? "client" : "server"} initial={initial} persist={hydrated} />;
 }
 
-function BriefFormInner({ initial, persist }: { initial: BriefDraft; persist: boolean }) {
+function BriefFormInner({ initial, persist, edit }: { initial: BriefDraft; persist: boolean; edit?: EditMode }) {
   const router = useRouter();
   const [draft, setDraft] = useState<BriefDraft>(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -47,6 +58,7 @@ function BriefFormInner({ initial, persist }: { initial: BriefDraft; persist: bo
   const [showMore, setShowMore] = useState(() => MORE_FIELDS.some((f) => initial[f].trim() !== ""));
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const inFlight = useRef(false);
   /** A project already created for this exact brief, so Retry does not duplicate it. */
   const created = useRef<{ key: string; id: string } | null>(null);
@@ -67,6 +79,7 @@ function BriefFormInner({ initial, persist }: { initial: BriefDraft; persist: bo
       setErrors(r.ok ? {} : r.errors);
     }
     setFormError("");
+    setConfirming(false);
   }
 
   function setField(field: FieldName, value: string) {
@@ -96,24 +109,47 @@ function BriefFormInner({ initial, persist }: { initial: BriefDraft; persist: bo
       return;
     }
 
+    if (edit) {
+      // Generating again replaces what is on the page, so ask first.
+      setConfirming(true);
+      return;
+    }
+    await run(result.brief);
+  }
+
+  async function run(brief: Brief) {
+    if (inFlight.current) return;
     inFlight.current = true;
     setSubmitting(true);
     setFormError("");
     try {
-      const key = JSON.stringify(result.brief);
       await ensureSession();
+      if (edit) {
+        await updateProject(edit.projectId, { brief });
+        await generateDirections(edit.projectId);
+        edit.onGenerated();
+        return;
+      }
+      const key = JSON.stringify(brief);
       if (created.current?.key !== key) {
-        created.current = { key, id: await createProject(result.brief) };
+        created.current = { key, id: await createProject(brief) };
       }
       await generateDirections(created.current.id);
       window.localStorage.removeItem(DRAFT_KEY);
       router.push(`/projects/${created.current.id}`);
       // Stay in the submitting state while the page changes.
+      return;
     } catch (err) {
       setFormError(messageFor(err));
-      inFlight.current = false;
-      setSubmitting(false);
     }
+    inFlight.current = false;
+    setSubmitting(false);
+    setConfirming(false);
+  }
+
+  function confirmGenerate() {
+    const result = validateDraft(draft);
+    if (result.ok) void run(result.brief);
   }
 
   const fieldProps = (f: FieldName, hint?: string) => ({
@@ -211,15 +247,36 @@ function BriefFormInner({ initial, persist }: { initial: BriefDraft; persist: bo
             </p>
           ) : null}
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
-              {submitting ? <Loader2 aria-hidden className="animate-spin" /> : null}
-              {submitting ? "Generating" : "Generate"}
-            </Button>
-            <Button type="button" variant="secondary" onClick={useExample} disabled={submitting} className="w-full sm:w-auto">
-              Try an example
-            </Button>
-          </div>
+          {edit && confirming ? (
+            <div role="group" aria-label="Confirm" className="flex flex-col gap-3 rounded-md border border-border-strong p-3">
+              <p className="text-sm">Generating again replaces the results on this page with new ones. Continue?</p>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Button type="button" onClick={confirmGenerate} disabled={submitting} className="w-full sm:w-auto">
+                  {submitting ? <Loader2 aria-hidden className="animate-spin" /> : null}
+                  {submitting ? "Generating" : "Generate again"}
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setConfirming(false)} disabled={submitting} className="w-full sm:w-auto">
+                  Keep editing
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
+                {submitting ? <Loader2 aria-hidden className="animate-spin" /> : null}
+                {submitting ? "Generating" : edit ? "Generate again" : "Generate"}
+              </Button>
+              {edit ? (
+                <Button type="button" variant="secondary" onClick={edit.onCancel} disabled={submitting} className="w-full sm:w-auto">
+                  Cancel
+                </Button>
+              ) : (
+                <Button type="button" variant="secondary" onClick={useExample} disabled={submitting} className="w-full sm:w-auto">
+                  Try an example
+                </Button>
+              )}
+            </div>
+          )}
           <p className="text-xs text-muted-foreground">
             Results are suggestions for you to check. Free AI services may keep what you send, so
             leave out confidential unreleased material.

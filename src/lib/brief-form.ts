@@ -43,6 +43,21 @@ export function emptyDraft(): BriefDraft {
   };
 }
 
+/** Fills the form from a saved brief (used when editing a project's brief). */
+export function draftFromBrief(b: Brief): BriefDraft {
+  return {
+    type: b.type,
+    title: b.title,
+    synopsis: b.synopsis,
+    language: b.language,
+    creator: b.creator ?? "",
+    genre: b.genre ?? "",
+    mood: b.mood ?? "",
+    tone: b.tone ?? "",
+    audience: b.audience ?? "",
+  };
+}
+
 export interface FieldCopy {
   label: string;
   hint?: string;

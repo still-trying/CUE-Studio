@@ -81,18 +81,18 @@
 - [x] Verify by keyboard only and at 360 px
 
 ### Task 8: Results, edit, copy
-- [ ] `PATCH /api/directions/[id]` with autosave
-- [ ] Tabs, title choice, editors, counts, Copy and Copy all
-- [ ] Verify edits survive a refresh
+- [x] `PATCH /api/directions/[id]` with autosave
+- [x] Tabs, title choice, editors, counts, Copy and Copy all
+- [x] Verify edits survive a refresh
 
 ### Task 9: Regenerate and undo
 - [x] Test regenerating titles leaves description and hashtags identical
 - [x] Test undo restores the previous titles
-- [ ] Build both routes and section loading states
+- [x] Build both routes and section loading states
 
 ### Task 10: YouTube preview
-- [ ] Preview card using `composeDescription` and `mergeHashtags`
-- [ ] Verify long Hindi and emoji titles clamp cleanly
+- [x] Preview card using `composeDescription` and `mergeHashtags`
+- [x] Verify long Hindi and emoji titles clamp cleanly
 
 **Checkpoint:** the product is submittable if it is also tested and documented.
 

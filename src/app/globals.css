@@ -71,8 +71,8 @@
   --color-danger: var(--danger);
   --color-success: var(--success);
 
-  --font-sans: var(--font-inter), sans-serif;
-  --font-heading: var(--font-space-grotesk), sans-serif;
+  --font-sans: var(--font-inter), var(--font-devanagari), sans-serif;
+  --font-heading: var(--font-space-grotesk), var(--font-devanagari), sans-serif;
 
   /* DESIGN.md: sidebar becomes full width at 1200 px (md stays 768 px). */
   --breakpoint-xl: 75rem;

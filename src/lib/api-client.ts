@@ -1,4 +1,5 @@
-import type { Brief } from "./schemas";
+import type { DirectionDTO, ProjectViewDTO, SavedItemDTO, ProfileDTO, ProjectListItemDTO } from "./api-types";
+import type { Brief, DirectionPatch, Profile, ProjectStatus, ProjectType, SavedCreate, SavedType, Section } from "./schemas";
 
 /** Browser-side helpers. The browser only talks to our own route handlers. */
 
@@ -34,13 +35,17 @@ export function messageFor(err: unknown): string {
   return err instanceof ClientError ? MESSAGES[err.code] : MESSAGES.INTERNAL;
 }
 
-async function call<T>(url: string, body?: unknown): Promise<T> {
+type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+
+async function call<T>(url: string, body?: unknown, method: Method = "POST"): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, {
-      method: "POST",
+      method,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+      // Lets an edit finish even if the tab is closing.
+      keepalive: method === "PATCH",
     });
   } catch {
     throw new ClientError("OFFLINE", MESSAGES.OFFLINE);
@@ -66,4 +71,68 @@ export async function createProject(brief: Brief): Promise<string> {
 
 export function generateDirections(projectId: string): Promise<void> {
   return call(`/api/projects/${projectId}/generate`);
+}
+
+export function getProject(id: string): Promise<ProjectViewDTO> {
+  return call(`/api/projects/${id}`, undefined, "GET");
+}
+
+export async function updateProject(
+  id: string,
+  update: { brief?: Brief; status?: ProjectStatus },
+): Promise<void> {
+  await call(`/api/projects/${id}`, update, "PATCH");
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  await call(`/api/projects/${id}`, undefined, "DELETE");
+}
+
+export async function listProjects(filter: { q?: string; type?: ProjectType | ""; status?: ProjectStatus | "" }): Promise<ProjectListItemDTO[]> {
+  const params = new URLSearchParams();
+  if (filter.q) params.set("q", filter.q);
+  if (filter.type) params.set("type", filter.type);
+  if (filter.status) params.set("status", filter.status);
+  const qs = params.toString();
+  const { projects } = await call<{ projects: ProjectListItemDTO[] }>(`/api/projects${qs ? `?${qs}` : ""}`, undefined, "GET");
+  return projects;
+}
+
+export async function patchDirection(id: string, patch: DirectionPatch): Promise<DirectionDTO> {
+  const { direction } = await call<{ direction: DirectionDTO }>(`/api/directions/${id}`, patch, "PATCH");
+  return direction;
+}
+
+export async function regenerateSection(id: string, section: Section): Promise<DirectionDTO> {
+  const { direction } = await call<{ direction: DirectionDTO }>(`/api/directions/${id}/regenerate`, { section });
+  return direction;
+}
+
+export async function undoSection(id: string, section: Section): Promise<DirectionDTO> {
+  const { direction } = await call<{ direction: DirectionDTO }>(`/api/directions/${id}/undo`, { section });
+  return direction;
+}
+
+export async function saveItem(input: SavedCreate): Promise<SavedItemDTO> {
+  const { item } = await call<{ item: SavedItemDTO }>("/api/saved", input);
+  return item;
+}
+
+export async function listSaved(type?: SavedType): Promise<SavedItemDTO[]> {
+  const { items } = await call<{ items: SavedItemDTO[] }>(`/api/saved${type ? `?type=${type}` : ""}`, undefined, "GET");
+  return items;
+}
+
+export async function removeSaved(id: string): Promise<void> {
+  await call(`/api/saved/${id}`, undefined, "DELETE");
+}
+
+export async function getProfile(): Promise<ProfileDTO> {
+  const { profile } = await call<{ profile: ProfileDTO }>("/api/profile", undefined, "GET");
+  return profile;
+}
+
+export async function putProfile(profile: Profile): Promise<ProfileDTO> {
+  const res = await call<{ profile: ProfileDTO }>("/api/profile", profile, "PUT");
+  return res.profile;
 }

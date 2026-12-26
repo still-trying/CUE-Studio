@@ -3,6 +3,7 @@
 import { Bookmark, Building2, FolderOpen, SquarePen, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 
 const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
@@ -18,7 +19,19 @@ function isActive(pathname: string, href: string) {
 
 /** Sidebar on tablet and desktop; icon-only until 1200 px. */
 export function SidebarNav() {
-  const pathname = usePathname();
+  // usePathname reads request data, so it sits inside Suspense. The fallback is the same nav with no active item.
+  return (
+    <Suspense fallback={<SidebarItems pathname="" />}>
+      <SidebarNavLive />
+    </Suspense>
+  );
+}
+
+function SidebarNavLive() {
+  return <SidebarItems pathname={usePathname()} />;
+}
+
+function SidebarItems({ pathname }: { pathname: string }) {
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
       {ITEMS.map(({ href, label, icon: Icon }) => {
@@ -46,7 +59,18 @@ export function SidebarNav() {
 
 /** Bottom bar under 768 px. */
 export function BottomNav() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<BottomItems pathname="" />}>
+      <BottomNavLive />
+    </Suspense>
+  );
+}
+
+function BottomNavLive() {
+  return <BottomItems pathname={usePathname()} />;
+}
+
+function BottomItems({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main"
