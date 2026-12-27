@@ -3,6 +3,7 @@
 import { ChevronDown, CircleAlert, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { MagneticButton } from "@/components/motion/MotionPrimitives";
 import { Button } from "@/components/ui/button";
 import { describedBy, Field, Input, Textarea } from "@/components/ui/field";
 import { createProject, ensureSession, generateDirections, getProfile, messageFor, updateProject } from "@/lib/api-client";
@@ -207,11 +208,11 @@ function BriefFormInner({ initial, persist, edit }: { initial: BriefDraft; persi
       onSubmit={onSubmit}
       noValidate
       aria-busy={submitting}
-      className="relative max-w-[640px] overflow-hidden rounded-[10px] border border-border bg-surface"
+      className="studio-panel relative max-w-[640px] overflow-hidden rounded-xl"
     >
       <div aria-hidden className="cue-line absolute inset-x-0 top-0" data-active={submitting} />
 
-      <div className="flex flex-col gap-6 p-4 sm:p-6">
+      <div className="flex flex-col gap-6 p-5 sm:p-7">
         <TypeSwitch value={draft.type} onChange={(type) => update({ ...draft, type })} />
 
         <Field
@@ -254,7 +255,7 @@ function BriefFormInner({ initial, persist, edit }: { initial: BriefDraft; persi
             onClick={() => setShowMore((v) => !v)}
             aria-expanded={showMore}
             aria-controls="more-options"
-            className="flex min-h-11 w-fit items-center gap-2 rounded-md text-sm font-medium text-foreground"
+            className="flex min-h-11 w-fit items-center gap-2 rounded-md text-sm font-medium text-foreground transition-colors duration-150 ease-out hover:text-primary"
           >
             <ChevronDown
               aria-hidden
@@ -294,10 +295,12 @@ function BriefFormInner({ initial, persist, edit }: { initial: BriefDraft; persi
             <div role="group" aria-label="Confirm" className="flex flex-col gap-3 rounded-md border border-border-strong p-3">
               <p className="text-sm">Generating again replaces the results on this page with new ones. Continue?</p>
               <div className="flex flex-col gap-3 sm:flex-row">
-                <Button type="button" onClick={confirmGenerate} disabled={submitting} className="w-full sm:w-auto">
-                  {submitting ? <Loader2 aria-hidden className="animate-spin" /> : null}
-                  {submitting ? "Generating" : "Generate again"}
-                </Button>
+                <MagneticButton className="w-full sm:w-auto">
+                  <Button type="button" onClick={confirmGenerate} disabled={submitting} className="w-full sm:w-auto">
+                    {submitting ? <Loader2 aria-hidden className="animate-spin" /> : null}
+                    {submitting ? "Generating" : "Generate again"}
+                  </Button>
+                </MagneticButton>
                 <Button type="button" variant="secondary" onClick={() => setConfirming(false)} disabled={submitting} className="w-full sm:w-auto">
                   Keep editing
                 </Button>
@@ -305,10 +308,12 @@ function BriefFormInner({ initial, persist, edit }: { initial: BriefDraft; persi
             </div>
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
-                {submitting ? <Loader2 aria-hidden className="animate-spin" /> : null}
-                {submitting ? "Generating" : edit ? "Generate again" : "Generate"}
-              </Button>
+              <MagneticButton className="w-full sm:w-auto">
+                <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
+                  {submitting ? <Loader2 aria-hidden className="animate-spin" /> : null}
+                  {submitting ? "Generating" : edit ? "Generate again" : "Generate"}
+                </Button>
+              </MagneticButton>
               {edit ? (
                 <Button type="button" variant="secondary" onClick={edit.onCancel} disabled={submitting} className="w-full sm:w-auto">
                   Cancel

@@ -80,9 +80,9 @@ export function DirectionEditor({ direction: d, errors, profile, projectId, busy
     ) : null;
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-6">
       {/* Titles */}
-      <section aria-labelledby={`${p}-titles-h`} className="flex flex-col gap-4">
+      <section aria-labelledby={`${p}-titles-h`} className="studio-panel flex flex-col gap-4 rounded-xl p-5 sm:p-6">
         <SectionHeader
           id={`${p}-titles-h`}
           title="Titles"
@@ -103,8 +103,8 @@ export function DirectionEditor({ direction: d, errors, profile, projectId, busy
                 <div
                   key={i}
                   className={cn(
-                    "flex flex-col gap-2 rounded-md border p-3",
-                    selected ? "border-primary bg-surface-2" : "border-border",
+                    "flex flex-col gap-2 rounded-lg border p-3 transition-[background-color,border-color] duration-150 ease-out",
+                    selected ? "border-primary/70 bg-surface-2" : "border-border bg-bg-secondary/60 hover:border-border-strong/70",
                   )}
                 >
                   <div className="flex items-start gap-3">
@@ -152,7 +152,7 @@ export function DirectionEditor({ direction: d, errors, profile, projectId, busy
       </section>
 
       {/* Description */}
-      <section aria-labelledby={`${p}-desc-h`} className="flex flex-col gap-4">
+      <section aria-labelledby={`${p}-desc-h`} className="studio-panel flex flex-col gap-4 rounded-xl p-5 sm:p-6">
         <SectionHeader
           id={`${p}-desc-h`}
           title="Description"
@@ -197,7 +197,7 @@ export function DirectionEditor({ direction: d, errors, profile, projectId, busy
       </section>
 
       {/* Hashtags */}
-      <section aria-labelledby={`${p}-tags-h`} className="flex flex-col gap-4">
+      <section aria-labelledby={`${p}-tags-h`} className="studio-panel flex flex-col gap-4 rounded-xl p-5 sm:p-6">
         <SectionHeader
           id={`${p}-tags-h`}
           title="Hashtags"

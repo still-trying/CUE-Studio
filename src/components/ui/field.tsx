@@ -55,7 +55,7 @@ export function describedBy(id: string, hasHint: boolean, hasError: boolean) {
 }
 
 const control =
-  "w-full rounded-md border border-border-strong bg-surface-2 px-3 text-base text-foreground placeholder:text-muted-foreground aria-invalid:border-danger";
+  "w-full rounded-md border border-border-strong/70 bg-bg-secondary px-3 text-base text-foreground placeholder:text-muted-foreground transition-[background-color,border-color] duration-150 ease-out hover:border-border-strong focus-visible:border-primary focus-visible:bg-surface-2 aria-invalid:border-danger";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(control, "h-11", className)} {...props} />;

@@ -1,9 +1,11 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { CircleAlert, CircleCheck, Loader2, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BriefForm } from "@/components/brief/BriefForm";
+import { MagneticButton } from "@/components/motion/MotionPrimitives";
 import { YouTubePreview } from "@/components/preview/YouTubePreview";
 import { Button } from "@/components/ui/button";
 import type { DirectionDTO, ProjectViewDTO } from "@/lib/api-types";
@@ -228,16 +230,31 @@ export function ResultsWorkspace({ projectId }: { projectId: string }) {
   const header = (
     <header className="mb-6 flex flex-col gap-4 md:mb-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="break-words text-[32px] leading-10 font-semibold">{project.title}</h1>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <h1 className="break-words font-heading text-[28px] leading-[1.1] font-semibold tracking-[-0.02em] sm:text-[36px]">
+            {project.title}
+          </h1>
+          <div className="flex flex-wrap items-center gap-2.5 text-sm text-muted-foreground">
             <span>{project.type === "music" ? "Music" : "Film"}</span>
-            <span aria-hidden>·</span>
-            <span className={cn("inline-flex items-center gap-1", project.status === "ready" && "text-success")}>
-              {project.status === "ready" ? <CircleCheck aria-hidden className="size-4" /> : null}
+            <span aria-hidden className="text-border-strong">·</span>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                project.status === "ready"
+                  ? "border-success/30 bg-success/10 text-success"
+                  : "border-border bg-surface text-muted-foreground",
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 rounded-full",
+                  project.status === "ready" ? "bg-success" : "bg-muted-foreground/60",
+                )}
+              />
               {project.status === "ready" ? "Ready" : "Draft"}
             </span>
-          </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" onClick={() => setEditingBrief((v) => !v)} aria-expanded={editingBrief}>
@@ -283,7 +300,7 @@ export function ResultsWorkspace({ projectId }: { projectId: string }) {
       <>
         {header}
         {editPanel}
-        <section className="flex max-w-[640px] flex-col gap-4 rounded-[10px] border border-border bg-surface p-6">
+        <section className="studio-panel flex max-w-[640px] flex-col gap-4 rounded-xl p-6 sm:p-8">
           <h2 className="text-[22px] leading-[30px] font-semibold">No results yet</h2>
           <p className="text-muted-foreground">Your brief is saved. Generate three directions to get titles, a description and hashtags.</p>
           <Button className="w-fit" onClick={generateFirst} disabled={regenerating}>
@@ -330,14 +347,16 @@ export function ResultsWorkspace({ projectId }: { projectId: string }) {
           <DirectionTabs active={direction.kind} onChange={setActive} available={dirs.map((d) => d.kind)} />
 
           <div className="flex flex-wrap items-center gap-2">
-            <CopyButton
-              variant="default"
-              size="default"
-              label="Copy all"
-              what="title, description and hashtags"
-              getText={() => copyAllText(direction, profile)}
-              disabled={errors.titles.some(Boolean) || Boolean(errors.description) || Boolean(errors.hashtags)}
-            />
+            <MagneticButton>
+              <CopyButton
+                variant="default"
+                size="default"
+                label="Copy all"
+                what="title, description and hashtags"
+                getText={() => copyAllText(direction, profile)}
+                disabled={errors.titles.some(Boolean) || Boolean(errors.description) || Boolean(errors.hashtags)}
+              />
+            </MagneticButton>
             <SaveButton
               variant="secondary"
               size="default"
@@ -354,9 +373,17 @@ export function ResultsWorkspace({ projectId }: { projectId: string }) {
             />
           </div>
 
-          <div role="tabpanel" id={`panel-${direction.kind}`} aria-labelledby={`tab-${direction.kind}`} tabIndex={0}>
+          <motion.div
+            key={direction.id}
+            role="tabpanel"
+            id={`panel-${direction.kind}`}
+            aria-labelledby={`tab-${direction.kind}`}
+            tabIndex={0}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          >
             <DirectionEditor
-              key={direction.id}
               direction={direction}
               errors={errors}
               profile={profile}
@@ -367,7 +394,7 @@ export function ResultsWorkspace({ projectId }: { projectId: string }) {
               onRegenerate={(s) => void runSection(direction.id, s, "regenerating")}
               onUndo={(s) => void runSection(direction.id, s, "undoing")}
             />
-          </div>
+          </motion.div>
         </div>
 
         <aside aria-label="YouTube preview" className={cn("min-w-0 xl:sticky xl:top-8 xl:self-start", mobileView === "edit" && "hidden xl:block")}>

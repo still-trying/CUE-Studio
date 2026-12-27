@@ -1,8 +1,10 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { TiltCard } from "@/components/motion/MotionPrimitives";
 import { CopyButton } from "@/components/results/ActionButtons";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, SkeletonRows } from "@/components/ui/states";
@@ -47,11 +49,33 @@ export function SavedList() {
   return (
     <div className="flex max-w-[800px] flex-col gap-6">
       <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <Button key={f.value} type="button" size="sm" variant={type === f.value ? "default" : "secondary"} aria-pressed={type === f.value} onClick={() => setType(f.value)} className="min-h-11 sm:min-h-9">
-            {f.label}
-          </Button>
-        ))}
+        {FILTERS.map((f) => {
+          const active = type === f.value;
+          return (
+            <button
+              key={f.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setType(f.value)}
+              className={cn(
+                "relative isolate inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border px-3 text-sm font-medium whitespace-nowrap transition-[border-color,color,transform] duration-150 ease-out active:scale-[0.985] select-none sm:min-h-9",
+                active
+                  ? "border-primary/60 text-primary-foreground"
+                  : "border-border bg-surface/60 text-muted-foreground hover:border-border-strong hover:text-foreground",
+              )}
+            >
+              {active ? (
+                <motion.span
+                  layoutId="saved-filter-active"
+                  aria-hidden
+                  className="absolute inset-0 -z-0 rounded-[5px] bg-primary"
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                />
+              ) : null}
+              <span className="relative z-10">{f.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {loading ? <SkeletonRows label="Loading saved items" /> : null}
@@ -68,28 +92,39 @@ export function SavedList() {
           {data.map((item) => {
             const v = viewSaved(item);
             return (
-              <li key={item.id} className="flex flex-col gap-3 rounded-[10px] border border-border bg-surface p-4">
-                <p className="text-xs font-medium text-muted-foreground">{v?.label ?? "Item"}</p>
-                {v ? (
-                  <>
-                    {v.body ? <p className={cn("whitespace-pre-wrap break-words", item.type === "title" ? "font-medium" : "line-clamp-6 text-sm")}>{v.body}</p> : null}
-                    {v.hashtags.length ? <p className="break-words text-sm text-primary">{v.hashtags.join(" ")}</p> : null}
-                  </>
-                ) : (
-                  <p className="text-sm text-muted-foreground">This item cannot be shown.</p>
-                )}
-                <div className="flex flex-wrap items-center gap-1">
-                  {v ? <CopyButton getText={() => v.copy} what={`saved ${v.label.toLowerCase()}`} /> : null}
-                  <Button variant="ghost" size="sm" onClick={() => remove(item)} disabled={removing === item.id} aria-label={`Remove saved ${v?.label.toLowerCase() ?? "item"}`}>
-                    <Trash2 aria-hidden />
-                    Remove
-                  </Button>
-                  {item.projectId ? (
-                    <Link href={`/projects/${item.projectId}`} className="ml-auto flex min-h-11 sm:min-h-9 items-center rounded-md px-2 text-sm underline-offset-4 hover:underline">
-                      Open project
-                    </Link>
-                  ) : null}
-                </div>
+              <li key={item.id}>
+                <TiltCard maxTilt={3} className="rounded-xl">
+                  <div className="studio-panel flex flex-col gap-3 rounded-xl p-4 transition-[border-color] duration-150 ease-out hover:border-border-strong sm:p-5">
+                    <p className="text-xs font-medium text-muted-foreground">{v?.label ?? "Item"}</p>
+                    {v ? (
+                      <>
+                        {v.body ? (
+                          <p className={cn("whitespace-pre-wrap break-words text-foreground", item.type === "title" ? "font-medium" : "line-clamp-6 text-sm leading-6")}>
+                            {v.body}
+                          </p>
+                        ) : null}
+                        {v.hashtags.length ? <p className="break-words text-sm text-primary">{v.hashtags.join(" ")}</p> : null}
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">This item cannot be shown.</p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-1 border-t border-border/60 pt-3">
+                      {v ? <CopyButton getText={() => v.copy} what={`saved ${v.label.toLowerCase()}`} /> : null}
+                      <Button variant="ghost" size="sm" onClick={() => remove(item)} disabled={removing === item.id} aria-label={`Remove saved ${v?.label.toLowerCase() ?? "item"}`}>
+                        <Trash2 aria-hidden />
+                        Remove
+                      </Button>
+                      {item.projectId ? (
+                        <Link
+                          href={`/projects/${item.projectId}`}
+                          className="ml-auto flex min-h-11 items-center rounded-md px-2 text-sm text-foreground/90 underline-offset-4 transition-colors duration-150 ease-out hover:text-primary hover:underline sm:min-h-9"
+                        >
+                          Open project
+                        </Link>
+                      ) : null}
+                    </div>
+                  </div>
+                </TiltCard>
               </li>
             );
           })}

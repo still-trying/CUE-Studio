@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { useRef, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 
@@ -55,13 +56,20 @@ export function DirectionTabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(t.kind)}
               className={cn(
-                "relative flex min-h-14 flex-col items-start justify-center gap-0.5 px-2 text-left transition-colors duration-150 ease-out sm:px-4",
-                selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                "relative flex min-h-14 flex-col items-start justify-center gap-0.5 px-2.5 text-left transition-[color,background-color] duration-150 ease-out sm:px-4",
+                selected ? "text-foreground" : "text-muted-foreground hover:bg-surface/40 hover:text-foreground",
               )}
             >
-              <span className="font-heading text-base font-semibold">{t.name}</span>
+              <span className="font-heading text-[15px] font-semibold sm:text-base">{t.name}</span>
               <span className="hidden text-xs sm:block">{t.blurb}</span>
-              {selected ? <span aria-hidden className="cue-line absolute inset-x-0 -bottom-px" /> : null}
+              {selected ? (
+                <motion.span
+                  layoutId="direction-cue"
+                  aria-hidden
+                  className="cue-line absolute inset-x-0 -bottom-px"
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                />
+              ) : null}
             </button>
           );
         })}

@@ -2,6 +2,7 @@
 
 import { CircleAlert, CircleCheck, Loader2, Plus, X } from "lucide-react";
 import { useState } from "react";
+import { MagneticButton } from "@/components/motion/MotionPrimitives";
 import { HashtagEditor } from "@/components/results/HashtagEditor";
 import { Button } from "@/components/ui/button";
 import { Field, Input, describedBy } from "@/components/ui/field";
@@ -77,20 +78,20 @@ function ProfileEditor({ initial }: { initial: ProfileDTO }) {
     change({ ...p, links: p.links.map((l, j) => (j === i ? { ...l, [key]: value } : l)) });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex max-w-[640px] flex-col gap-6 rounded-[10px] border border-border bg-surface p-4 sm:p-6">
+    <form onSubmit={onSubmit} noValidate className="studio-panel flex max-w-[640px] flex-col gap-6 rounded-xl p-5 sm:p-7">
       <Field id="profile-studioName" label="Studio name" hint="Shown on the preview as your channel." error={errors.studioName}
         count={{ value: countChars(p.studioName), max: LIMITS.profileNameMax }}>
         <Input id="profile-studioName" value={p.studioName} onChange={(e) => change({ ...p, studioName: e.target.value })}
           {...describedBy("profile-studioName", true, Boolean(errors.studioName))} autoComplete="organization" />
       </Field>
 
-      <fieldset className="flex flex-col gap-4">
-        <legend className="mb-1 text-sm font-medium">Links</legend>
+      <fieldset className="flex flex-col gap-4 border-t border-border pt-6">
+        <legend className="mb-1 text-sm font-medium text-foreground">Links</legend>
         <p className="text-xs text-muted-foreground">
           Added to the end of every description. Up to {LIMITS.profileLinksMax}. Links must start with https://
         </p>
         {p.links.map((l, i) => (
-          <div key={i} className="flex flex-col gap-3 rounded-md border border-border p-3">
+          <div key={i} className="flex flex-col gap-3 rounded-lg border border-border bg-bg-secondary/60 p-4">
             <Field id={`profile-links-${i}-label`} label={`Link ${i + 1} label`} error={errors[`links.${i}.label`]}>
               <Input id={`profile-links-${i}-label`} value={l.label} placeholder="Website" onChange={(e) => setLink(i, "label", e.target.value)}
                 {...describedBy(`profile-links-${i}-label`, false, Boolean(errors[`links.${i}.label`]))} autoComplete="off" />
@@ -112,19 +113,21 @@ function ProfileEditor({ initial }: { initial: ProfileDTO }) {
         </Button>
       </fieldset>
 
-      <Field id="profile-defaultLanguage" label="Default language" required error={errors.defaultLanguage} hint="Pre-fills the language on new briefs.">
-        <Input id="profile-defaultLanguage" value={p.defaultLanguage} onChange={(e) => change({ ...p, defaultLanguage: e.target.value })}
-          {...describedBy("profile-defaultLanguage", true, Boolean(errors.defaultLanguage))} autoComplete="off" />
-      </Field>
+      <div className="flex flex-col gap-6 border-t border-border pt-6">
+        <Field id="profile-defaultLanguage" label="Default language" required error={errors.defaultLanguage} hint="Pre-fills the language on new briefs.">
+          <Input id="profile-defaultLanguage" value={p.defaultLanguage} onChange={(e) => change({ ...p, defaultLanguage: e.target.value })}
+            {...describedBy("profile-defaultLanguage", true, Boolean(errors.defaultLanguage))} autoComplete="off" />
+        </Field>
 
-      <Field id="profile-defaultTone" label="Default tone" hint="For example, warm and direct. The AI follows it." error={errors.defaultTone}
-        count={{ value: countChars(p.defaultTone), max: LIMITS.profileToneMax }}>
-        <Input id="profile-defaultTone" value={p.defaultTone} onChange={(e) => change({ ...p, defaultTone: e.target.value })}
-          {...describedBy("profile-defaultTone", true, Boolean(errors.defaultTone))} autoComplete="off" />
-      </Field>
+        <Field id="profile-defaultTone" label="Default tone" hint="For example, warm and direct. The AI follows it." error={errors.defaultTone}
+          count={{ value: countChars(p.defaultTone), max: LIMITS.profileToneMax }}>
+          <Input id="profile-defaultTone" value={p.defaultTone} onChange={(e) => change({ ...p, defaultTone: e.target.value })}
+            {...describedBy("profile-defaultTone", true, Boolean(errors.defaultTone))} autoComplete="off" />
+        </Field>
+      </div>
 
-      <div className="flex flex-col gap-2">
-        <p id="profile-hashtags-label" className="text-sm font-medium">Regular hashtags</p>
+      <div className="flex flex-col gap-2 border-t border-border pt-6">
+        <p id="profile-hashtags-label" className="text-sm font-medium text-foreground">Regular hashtags</p>
         <p id="profile-hashtags-hint" className="text-xs text-muted-foreground">
           Always added first. Up to {LIMITS.profileHashtagsMax}; the final list is capped at {LIMITS.hashtagsFinalMax}.
         </p>
@@ -152,10 +155,12 @@ function ProfileEditor({ initial }: { initial: ProfileDTO }) {
             Not saved. {failure}
           </p>
         ) : null}
-        <Button type="submit" disabled={state === "saving"} className="w-full sm:w-fit">
-          {state === "saving" ? <Loader2 aria-hidden className="animate-spin" /> : null}
-          {state === "saving" ? "Saving" : "Save profile"}
-        </Button>
+        <MagneticButton className="w-full sm:w-fit">
+          <Button type="submit" disabled={state === "saving"} className="w-full sm:w-fit">
+            {state === "saving" ? <Loader2 aria-hidden className="animate-spin" /> : null}
+            {state === "saving" ? "Saving" : "Save profile"}
+          </Button>
+        </MagneticButton>
         <p className="text-xs text-muted-foreground">
           There is no account. This profile and your projects are tied to this browser. If you clear cookies, you lose access to them.
         </p>
