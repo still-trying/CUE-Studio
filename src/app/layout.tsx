@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_Devanagari, Space_Grotesk } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
+import { MotionProvider } from "@/components/motion/MotionPrimitives";
 import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
@@ -27,9 +28,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${devanagari.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <ToastProvider>
-          <AppShell>{children}</AppShell>
-        </ToastProvider>
+        <MotionProvider>
+          <ToastProvider>
+            <AppShell>{children}</AppShell>
+          </ToastProvider>
+        </MotionProvider>
       </body>
     </html>
   );

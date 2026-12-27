@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { Bookmark, Building2, FolderOpen, SquarePen, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,6 +13,8 @@ const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/profile", label: "Studio Profile", icon: Building2 },
 ];
+
+const CUE_SPRING = { type: "spring", stiffness: 420, damping: 36 } as const;
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -43,12 +46,21 @@ function SidebarItems({ pathname }: { pathname: string }) {
             aria-current={active ? "page" : undefined}
             title={label}
             className={cn(
-              "relative flex h-11 items-center justify-center gap-3 rounded-md px-3 text-base transition-colors duration-150 ease-out xl:justify-start",
-              active ? "bg-surface-2 text-foreground" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
+              "relative flex h-11 items-center justify-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-150 ease-out xl:justify-start",
+              active
+                ? "bg-surface-2 text-foreground"
+                : "text-muted-foreground hover:bg-surface-2/60 hover:text-foreground",
             )}
           >
-            {active ? <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" /> : null}
-            <Icon aria-hidden className={cn("size-5 shrink-0", active && "text-primary")} />
+            {active ? (
+              <motion.span
+                layoutId="sidebar-cue"
+                aria-hidden
+                transition={CUE_SPRING}
+                className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary"
+              />
+            ) : null}
+            <Icon aria-hidden className={cn("size-[18px] shrink-0", active && "text-primary")} />
             <span className="sr-only xl:not-sr-only">{label}</span>
           </Link>
         );
@@ -74,7 +86,7 @@ function BottomItems({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg-secondary/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       <ul className="grid grid-cols-4">
         {ITEMS.map(({ href, label, icon: Icon }) => {
@@ -85,11 +97,18 @@ function BottomItems({ pathname }: { pathname: string }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-xs font-medium",
-                  active ? "text-primary" : "text-muted-foreground",
+                  "relative flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-xs font-medium transition-colors duration-150 ease-out",
+                  active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {active ? <span aria-hidden className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-primary" /> : null}
+                {active ? (
+                  <motion.span
+                    layoutId="bottom-cue"
+                    aria-hidden
+                    transition={CUE_SPRING}
+                    className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-primary"
+                  />
+                ) : null}
                 <Icon aria-hidden className="size-5" />
                 <span className="max-w-full truncate">{label === "Studio Profile" ? "Profile" : label}</span>
               </Link>
