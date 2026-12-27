@@ -24,7 +24,7 @@ export function TypeSwitch({
           return (
             <label
               key={v}
-              className="relative flex min-h-16 cursor-pointer items-center gap-2 sm:gap-3 rounded-lg border border-border bg-bg-secondary/70 px-3 sm:px-4 py-3 transition-[background-color,border-color] duration-150 ease-out hover:border-border-strong hover:bg-surface-2 has-[:checked]:border-primary/80 has-[:checked]:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary"
+              className="relative flex min-h-16 cursor-pointer items-center gap-2 sm:gap-3 rounded-lg border border-foreground/[0.08] bg-bg-deep/75 px-3 sm:px-4 py-3 shadow-[inset_0_2px_6px_color-mix(in_srgb,var(--bg-deep)_70%,transparent)] transition-[background-color,border-color] duration-150 ease-out hover:border-border-strong hover:bg-surface/60 has-[:checked]:border-primary/80 has-[:checked]:bg-surface-2/75 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary"
             >
               <input
                 type="radio"

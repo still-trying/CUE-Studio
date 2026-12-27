@@ -231,18 +231,18 @@ export function ResultsWorkspace({ projectId }: { projectId: string }) {
     <header className="mb-6 flex flex-col gap-4 md:mb-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-2.5">
-          <h1 className="break-words font-heading text-[28px] leading-[1.1] font-semibold tracking-[-0.02em] sm:text-[36px]">
+          <h1 className="break-words font-display text-[38px] leading-[1.04] font-normal tracking-[-0.02em] sm:text-[50px]">
             {project.title}
           </h1>
-          <div className="flex flex-wrap items-center gap-2.5 text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
             <span>{project.type === "music" ? "Music" : "Film"}</span>
             <span aria-hidden className="text-border-strong">·</span>
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em]",
                 project.status === "ready"
                   ? "border-success/30 bg-success/10 text-success"
-                  : "border-border bg-surface text-muted-foreground",
+                  : "border-foreground/[0.08] bg-bg-secondary/60 text-muted-foreground backdrop-blur-md",
               )}
             >
               <span

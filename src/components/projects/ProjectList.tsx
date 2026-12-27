@@ -15,7 +15,7 @@ import { useRequest } from "@/lib/use-request";
 import { cn } from "@/lib/utils";
 
 const selectClass =
-  "h-11 w-full rounded-md border border-border-strong/70 bg-bg-secondary px-3 text-base text-foreground transition-[background-color,border-color] duration-150 ease-out hover:border-border-strong focus-visible:border-primary focus-visible:bg-surface-2";
+  "studio-input h-11 w-full rounded-md px-3 text-base text-foreground transition-[background-color,border-color] duration-150 ease-out";
 
 export function ProjectList() {
   const [q, setQ] = useState("");
@@ -52,23 +52,46 @@ export function ProjectList() {
   }
 
   return (
-    <div className="flex max-w-[800px] flex-col gap-6">
-      <div className="studio-panel grid gap-3 rounded-xl p-4 sm:grid-cols-[1fr_160px_160px]">
+    <div className="flex max-w-6xl flex-col gap-8">
+      <div className="studio-panel grid gap-4 rounded-xl p-4 sm:grid-cols-[1fr_180px_180px] sm:p-5">
         <div className="flex flex-col gap-2">
-          <label htmlFor="project-search" className="text-sm font-medium text-foreground">Search by title</label>
-          <Input id="project-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+          <label htmlFor="project-search" className="text-sm font-medium text-foreground">
+            Search by title
+          </label>
+          <Input
+            id="project-search"
+            type="search"
+            placeholder="Filter your studio briefs"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            autoComplete="off"
+          />
         </div>
         <div className="flex flex-col gap-2">
-          <label htmlFor="project-type" className="text-sm font-medium text-foreground">Type</label>
-          <select id="project-type" className={selectClass} value={type} onChange={(e) => setType(e.target.value as ProjectType | "")}>
+          <label htmlFor="project-type" className="text-sm font-medium text-foreground">
+            Type
+          </label>
+          <select
+            id="project-type"
+            className={selectClass}
+            value={type}
+            onChange={(e) => setType(e.target.value as ProjectType | "")}
+          >
             <option value="">All</option>
             <option value="music">Music</option>
             <option value="film">Film</option>
           </select>
         </div>
         <div className="flex flex-col gap-2">
-          <label htmlFor="project-status" className="text-sm font-medium text-foreground">Status</label>
-          <select id="project-status" className={selectClass} value={status} onChange={(e) => setStatus(e.target.value as ProjectStatus | "")}>
+          <label htmlFor="project-status" className="text-sm font-medium text-foreground">
+            Status
+          </label>
+          <select
+            id="project-status"
+            className={selectClass}
+            value={status}
+            onChange={(e) => setStatus(e.target.value as ProjectStatus | "")}
+          >
             <option value="">All</option>
             <option value="draft">Draft</option>
             <option value="ready">Ready</option>
@@ -77,20 +100,31 @@ export function ProjectList() {
       </div>
 
       {loading ? <SkeletonRows label="Loading projects" /> : null}
-      {!loading && (error || !data) ? <ErrorState message={messageFor(error)} onRetry={reload} /> : null}
+      {!loading && (error || !data) ? (
+        <ErrorState message={messageFor(error)} onRetry={reload} />
+      ) : null}
 
       {data && data.length === 0 ? (
         filtered ? (
           <EmptyState title="No projects match">
-            <p className="text-muted-foreground">Try a different search or filter.</p>
-            <Button variant="secondary" onClick={() => { setQ(""); setType(""); setStatus(""); }}>Clear filters</Button>
+            <p>Try a different search or filter.</p>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setQ("");
+                setType("");
+                setStatus("");
+              }}
+            >
+              Clear filters
+            </Button>
           </EmptyState>
         ) : (
           <EmptyState title="No projects yet">
-            <p className="text-muted-foreground">Your briefs and results will be listed here.</p>
+            <p>Your briefs and generated release kits will live here.</p>
             <Link
               href="/"
-              className="inline-flex h-11 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground transition-[background-color,transform] duration-150 ease-out hover:bg-accent-glow active:scale-[0.985]"
+              className="studio-cta inline-flex h-11 items-center rounded-md bg-primary px-5 font-medium text-primary-foreground transition-[background-color,transform,box-shadow] duration-150 ease-out hover:bg-accent-glow active:scale-[0.985]"
             >
               Create
             </Link>
@@ -99,28 +133,62 @@ export function ProjectList() {
       ) : null}
 
       {data && data.length > 0 ? (
-        <ul className="flex flex-col gap-3" aria-label="Projects">
+        <ul
+          className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+          aria-label="Projects"
+        >
           {data.map((p, index) => (
             <motion.li
               key={p.id}
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, delay: Math.min(index * 0.04, 0.24), ease: [0.22, 1, 0.36, 1] }}
-              className="group studio-panel rounded-xl transition-[border-color,background-color] duration-150 ease-out hover:border-border-strong"
+              transition={{
+                duration: 0.24,
+                delay: Math.min(index * 0.04, 0.24),
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="group studio-panel flex h-full flex-col justify-between rounded-xl transition-[border-color,transform] duration-200 ease-out hover:-translate-y-0.5"
             >
-              <div className="flex items-center gap-3 p-3.5 sm:p-4">
-                <span
-                  aria-hidden
-                  className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border bg-bg-secondary text-muted-foreground transition-colors duration-150 ease-out group-hover:text-foreground"
+              <div className="flex flex-1 flex-col gap-4 p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <span
+                    aria-hidden
+                    className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-foreground/[0.08] bg-bg-deep/75 text-muted-foreground transition-colors duration-150 ease-out group-hover:text-primary"
+                  >
+                    {p.type === "music" ? (
+                      <Music className="size-4" />
+                    ) : (
+                      <Clapperboard className="size-4" />
+                    )}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setConfirming(p.id)}
+                    aria-label={`Delete ${p.title}`}
+                    aria-expanded={confirming === p.id}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
+
+                <Link
+                  href={`/projects/${p.id}`}
+                  className="flex min-w-0 flex-1 flex-col justify-between gap-4 rounded-md"
                 >
-                  {p.type === "music" ? <Music className="size-4" /> : <Clapperboard className="size-4" />}
-                </span>
-                <Link href={`/projects/${p.id}`} className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md">
-                  <span className="truncate font-medium text-foreground">{p.title}</span>
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
+                  <span className="line-clamp-2 font-display text-2xl leading-snug tracking-[-0.01em] text-foreground transition-colors duration-150 group-hover:text-accent-glow">
+                    {p.title}
+                  </span>
+
+                  <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-foreground/[0.06] pt-3 font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
                     <span>{p.type === "music" ? "Music" : "Film"}</span>
                     <span aria-hidden>·</span>
-                    <span className={cn("inline-flex items-center gap-1.5", p.status === "ready" && "text-success")}>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5",
+                        p.status === "ready" && "text-success",
+                      )}
+                    >
                       <span
                         aria-hidden
                         className={cn(
@@ -130,22 +198,41 @@ export function ProjectList() {
                       />
                       {p.status === "ready" ? "Ready" : "Draft"}
                     </span>
-                    <span aria-hidden>·</span>
-                    <span className="tabular-nums">{new Date(p.updatedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</span>
+                    <span aria-hidden className="ml-auto normal-case tabular-nums">
+                      {new Date(p.updatedAt).toLocaleDateString(undefined, {
+                        dateStyle: "medium",
+                      })}
+                    </span>
                   </span>
                 </Link>
-                <Button variant="ghost" size="icon" onClick={() => setConfirming(p.id)} aria-label={`Delete ${p.title}`} aria-expanded={confirming === p.id}>
-                  <Trash2 aria-hidden />
-                </Button>
               </div>
+
               {confirming === p.id ? (
-                <div role="group" aria-label={`Confirm delete ${p.title}`} className="flex flex-col gap-3 border-t border-border bg-bg-secondary/50 p-3.5 sm:p-4">
-                  <p className="text-sm text-foreground">Delete “{p.title}” and its results? Items you saved from it are kept.</p>
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    <Button variant="destructive" onClick={() => confirmDelete(p)} disabled={deleting} className="w-full sm:w-auto">
+                <div
+                  role="group"
+                  aria-label={`Confirm delete ${p.title}`}
+                  className="flex flex-col gap-3 rounded-b-xl border-t border-foreground/[0.08] bg-bg-deep/70 p-4"
+                >
+                  <p className="text-sm text-foreground">
+                    Delete “{p.title}” and its results? Items you saved from it are kept.
+                  </p>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Button
+                      variant="destructive"
+                      onClick={() => confirmDelete(p)}
+                      disabled={deleting}
+                      className="w-full sm:w-auto"
+                    >
                       {deleting ? "Deleting" : "Delete"}
                     </Button>
-                    <Button variant="secondary" onClick={() => setConfirming(null)} disabled={deleting} className="w-full sm:w-auto">Cancel</Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setConfirming(null)}
+                      disabled={deleting}
+                      className="w-full sm:w-auto"
+                    >
+                      Cancel
+                    </Button>
                   </div>
                 </div>
               ) : null}
