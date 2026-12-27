@@ -22,6 +22,9 @@ export const LIMITS = {
 
   /** Per-provider time budget in ms; the route's maxDuration is 60 s. */
   aiTimeoutMs: 20_000,
+  /** Output token caps per AI call. */
+  aiMaxOutputTokensDirections: 2500,
+  aiMaxOutputTokensSection: 1200,
 
   /** AI request limits (ARCHITECTURE.md section 8). */
   aiPerIpPerWindow: 10,
@@ -32,6 +35,9 @@ export const LIMITS = {
   bodyMaxBytes: 64_000,
   searchMax: 100,
   savedHashtagsMax: 15,
+  listDefaultLimit: 50,
+  listMaxLimit: 100,
+  sectionRevisionsKeep: 10,
 
   profileNameMax: 100,
   profileToneMax: 200,

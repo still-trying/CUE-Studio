@@ -4,8 +4,8 @@ import { savedCreateSchema, savedListQuerySchema } from "@/lib/schemas";
 
 export function GET(req: Request) {
   return withWorkspace(req, async (ws) => {
-    const { type } = readQuery(req, savedListQuerySchema);
-    return json({ items: await listSaved(ws, type) });
+    const { type, limit } = readQuery(req, savedListQuerySchema);
+    return json({ items: await listSaved(ws, type, limit) });
   });
 }
 

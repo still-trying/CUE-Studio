@@ -77,22 +77,22 @@ export async function createProject(brief: Brief): Promise<string> {
 }
 
 export function generateDirections(projectId: string): Promise<void> {
-  return call(`/api/projects/${projectId}/generate`);
+  return call(`/api/projects/${encodeURIComponent(projectId)}/generate`);
 }
 
 export function getProject(id: string): Promise<ProjectViewDTO> {
-  return call(`/api/projects/${id}`, undefined, "GET");
+  return call(`/api/projects/${encodeURIComponent(id)}`, undefined, "GET");
 }
 
 export async function updateProject(
   id: string,
   update: { brief?: Brief; status?: ProjectStatus },
 ): Promise<void> {
-  await call(`/api/projects/${id}`, update, "PATCH");
+  await call(`/api/projects/${encodeURIComponent(id)}`, update, "PATCH");
 }
 
 export async function deleteProject(id: string): Promise<void> {
-  await call(`/api/projects/${id}`, undefined, "DELETE");
+  await call(`/api/projects/${encodeURIComponent(id)}`, undefined, "DELETE");
 }
 
 export async function listProjects(filter: { q?: string; type?: ProjectType | ""; status?: ProjectStatus | "" }): Promise<ProjectListItemDTO[]> {
@@ -106,17 +106,17 @@ export async function listProjects(filter: { q?: string; type?: ProjectType | ""
 }
 
 export async function patchDirection(id: string, patch: DirectionPatch): Promise<DirectionDTO> {
-  const { direction } = await call<{ direction: DirectionDTO }>(`/api/directions/${id}`, patch, "PATCH");
+  const { direction } = await call<{ direction: DirectionDTO }>(`/api/directions/${encodeURIComponent(id)}`, patch, "PATCH");
   return direction;
 }
 
 export async function regenerateSection(id: string, section: Section): Promise<DirectionDTO> {
-  const { direction } = await call<{ direction: DirectionDTO }>(`/api/directions/${id}/regenerate`, { section });
+  const { direction } = await call<{ direction: DirectionDTO }>(`/api/directions/${encodeURIComponent(id)}/regenerate`, { section });
   return direction;
 }
 
 export async function undoSection(id: string, section: Section): Promise<DirectionDTO> {
-  const { direction } = await call<{ direction: DirectionDTO }>(`/api/directions/${id}/undo`, { section });
+  const { direction } = await call<{ direction: DirectionDTO }>(`/api/directions/${encodeURIComponent(id)}/undo`, { section });
   return direction;
 }
 
@@ -126,12 +126,15 @@ export async function saveItem(input: SavedCreate): Promise<SavedItemDTO> {
 }
 
 export async function listSaved(type?: SavedType): Promise<SavedItemDTO[]> {
-  const { items } = await call<{ items: SavedItemDTO[] }>(`/api/saved${type ? `?type=${type}` : ""}`, undefined, "GET");
+  const params = new URLSearchParams();
+  if (type) params.set("type", type);
+  const qs = params.toString();
+  const { items } = await call<{ items: SavedItemDTO[] }>(`/api/saved${qs ? `?${qs}` : ""}`, undefined, "GET");
   return items;
 }
 
 export async function removeSaved(id: string): Promise<void> {
-  await call(`/api/saved/${id}`, undefined, "DELETE");
+  await call(`/api/saved/${encodeURIComponent(id)}`, undefined, "DELETE");
 }
 
 export async function getProfile(): Promise<ProfileDTO> {

@@ -11,6 +11,7 @@ export interface RateStore {
 const dbStore: RateStore = { increment: incrementRateLimit };
 
 export const GLOBAL_KEY = "global";
+const SESSION_PER_IP_MAX = 20;
 
 /** Start of the current fixed window for this IP (aligned to the epoch). */
 function ipWindowStart(now: Date): Date {
@@ -38,20 +39,43 @@ export async function checkRateLimit(
   return globalCount <= LIMITS.aiGlobalPerDay;
 }
 
-/** First address of x-forwarded-for (set by Vercel), else x-real-ip, else "unknown". */
+/**
+ * Prefer x-vercel-forwarded-for (platform-verified on Vercel), then x-real-ip,
+ * then the first entry of x-forwarded-for (overwritten at the Vercel edge;
+ * untrusted if deployed behind a proxy that appends client headers).
+ */
 export function getClientIp(req: Request): string {
+  const vercelForwarded = req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  if (vercelForwarded) return vercelForwarded;
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || req.headers.get("x-real-ip")?.trim() || "unknown";
+  return forwarded || "unknown";
 }
 
-/** Only a keyed hash of the IP is ever stored. */
-export function hashIp(ip: string, secret: string = process.env.COOKIE_SECRET ?? ""): string {
-  if (secret.length < 32) throw new Error("COOKIE_SECRET must be set to at least 32 characters");
-  return createHmac("sha256", secret).update(ip).digest("hex");
+function defaultIpHashSecret(): string {
+  const ipSecret = process.env.IP_HASH_SECRET;
+  if (ipSecret && ipSecret.length >= 32) return ipSecret;
+  return process.env.COOKIE_SECRET ?? "";
+}
+
+/** Only a domain-separated keyed hash of the IP is ever stored. */
+export function hashIp(ip: string, secret: string = defaultIpHashSecret()): string {
+  if (secret.length < 32) throw new Error("IP_HASH_SECRET or COOKIE_SECRET must be set to at least 32 characters");
+  return createHmac("sha256", secret).update(`cue-ip-hash:${ip}`).digest("hex");
 }
 
 /** For AI routes: throws RATE_LIMITED when the caller is over a limit. */
 export async function enforceRateLimit(req: Request): Promise<void> {
   const allowed = await checkRateLimit(hashIp(getClientIp(req)));
   if (!allowed) throw new AppError("RATE_LIMITED", "Too many requests. Try again in a few minutes.");
+}
+
+/** For session minting: throws RATE_LIMITED when an IP creates too many workspaces. */
+export async function enforceSessionRateLimit(req: Request): Promise<void> {
+  const ipHash = hashIp(getClientIp(req));
+  const count = await incrementRateLimit(`session:${ipHash}`, ipWindowStart(new Date()));
+  if (count > SESSION_PER_IP_MAX) {
+    throw new AppError("RATE_LIMITED", "Too many requests. Try again in a few minutes.");
+  }
 }

@@ -1,4 +1,5 @@
 import { ApiError, GoogleGenAI } from "@google/genai";
+import { LIMITS } from "@/lib/limits";
 import { AIError, classifyStatus, type AIProvider, type Prompt } from "./types";
 
 export class GeminiProvider implements AIProvider {
@@ -9,7 +10,8 @@ export class GeminiProvider implements AIProvider {
     apiKey: string | undefined,
     readonly model: string,
   ) {
-    this.client = apiKey ? new GoogleGenAI({ apiKey }) : null;
+    const key = apiKey?.trim();
+    this.client = key ? new GoogleGenAI({ apiKey: key, httpOptions: { retryOptions: { attempts: 1 } } }) : null;
   }
 
   async generateJson(p: Prompt, jsonSchema: object, signal: AbortSignal): Promise<unknown> {
@@ -23,6 +25,7 @@ export class GeminiProvider implements AIProvider {
           responseMimeType: "application/json",
           responseJsonSchema: jsonSchema,
           temperature: 0.8,
+          maxOutputTokens: LIMITS.aiMaxOutputTokensDirections,
           abortSignal: signal,
         },
       });

@@ -1,5 +1,5 @@
 import { deleteProject, getProjectView, updateProject } from "@/lib/db/queries";
-import { json, parseId, readJson, withWorkspace, type IdContext } from "@/lib/route";
+import { assertSameOrigin, json, parseId, readJson, withWorkspace, type IdContext } from "@/lib/route";
 import { projectUpdateSchema } from "@/lib/schemas";
 
 export function GET(req: Request, ctx: IdContext) {
@@ -16,6 +16,7 @@ export function PATCH(req: Request, ctx: IdContext) {
 
 export function DELETE(req: Request, ctx: IdContext) {
   return withWorkspace(req, async (ws) => {
+    assertSameOrigin(req);
     await deleteProject(ws, parseId((await ctx.params).id));
     return json({ ok: true });
   });

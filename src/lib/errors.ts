@@ -11,6 +11,11 @@ export const ERROR_STATUS = {
 
 export type ErrorCode = keyof typeof ERROR_STATUS;
 
+export const PRIVATE_NO_STORE_HEADERS = {
+  "Cache-Control": "private, no-store",
+  Vary: "Cookie",
+} as const;
+
 export class AppError extends Error {
   readonly code: ErrorCode;
   readonly status: number;
@@ -26,13 +31,26 @@ export class AppError extends Error {
 /** Turns any thrown value into the standard `{ error: { code, message } }` response. */
 export function errorResponse(err: unknown): Response {
   if (err instanceof AppError) {
-    return Response.json({ error: { code: err.code, message: err.message } }, { status: err.status });
+    const headers: HeadersInit =
+      err.code === "RATE_LIMITED"
+        ? { ...PRIVATE_NO_STORE_HEADERS, "Retry-After": "600" }
+        : PRIVATE_NO_STORE_HEADERS;
+    return Response.json(
+      { error: { code: err.code, message: err.message } },
+      { status: err.status, headers },
+    );
   }
   if (err instanceof ZodError) {
     const message = err.issues[0]?.message ?? "Invalid request.";
-    return Response.json({ error: { code: "VALIDATION", message } }, { status: 400 });
+    return Response.json(
+      { error: { code: "VALIDATION", message } },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
+    );
   }
   // Log the kind of failure only; messages can carry connection strings or user text.
   console.error("[internal]", err instanceof Error ? err.name : "unknown error");
-  return Response.json({ error: { code: "INTERNAL", message: "Something went wrong." } }, { status: 500 });
+  return Response.json(
+    { error: { code: "INTERNAL", message: "Something went wrong." } },
+    { status: 500, headers: PRIVATE_NO_STORE_HEADERS },
+  );
 }

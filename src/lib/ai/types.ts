@@ -45,7 +45,7 @@ export function classifyStatus(status: number | undefined, message = ""): ErrorK
   if (status === 401 || status === 403) return "auth";
   if (status === 408 || status === 504) return "timeout";
   // Gemini reports a bad key as 400 INVALID_ARGUMENT, not 401.
-  if (status === 400 && /API_KEY_INVALID|API key not valid/i.test(message)) return "auth";
+  if (status === 400 && /API_KEY_INVALID|API key not valid|API_KEY_EXPIRED|API_KEY_SERVICE_BLOCKED/i.test(message)) return "auth";
   if (status === 400 || status === 422) return "bad_request";
   // 404 usually means a retired model: the other provider can still answer.
   return "unavailable";

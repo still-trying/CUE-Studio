@@ -1,6 +1,7 @@
 import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import type { ProfileDTO, DirectionDTO, ProjectDTO, ProjectListItemDTO, ProjectViewDTO, SavedItemDTO } from "@/lib/api-types";
 import { AppError } from "@/lib/errors";
+import { LIMITS } from "@/lib/limits";
 import type {
   Brief,
   DirectionKind,
@@ -116,7 +117,7 @@ function likePattern(q: string): string {
 
 export async function listProjects(
   workspaceId: string,
-  filter: { q?: string; type?: ProjectType; status?: ProjectStatus } = {},
+  filter: { q?: string; type?: ProjectType; status?: ProjectStatus; limit?: number } = {},
 ): Promise<ProjectListItemDTO[]> {
   const conditions = [eq(projects.workspaceId, workspaceId)];
   if (filter.q) conditions.push(ilike(projects.title, likePattern(filter.q)));
@@ -126,7 +127,8 @@ export async function listProjects(
     .select()
     .from(projects)
     .where(and(...conditions))
-    .orderBy(desc(projects.updatedAt), desc(projects.id));
+    .orderBy(desc(projects.updatedAt), desc(projects.id))
+    .limit(filter.limit ?? LIMITS.listDefaultLimit);
   return rows.map(({ id, type, title, status, createdAt, updatedAt }) => ({
     id,
     type,
@@ -285,7 +287,7 @@ export async function saveGeneration(
   });
 }
 
-/** A direction plus its project, only if the project is in this workspace. */
+/** A direction plus its project, only if the project is in this workspace and this is its newest generation. */
 export async function requireOwnedDirection(workspaceId: string, directionId: string) {
   const [row] = await getDb()
     .select({ direction: directions, project: projects })
@@ -294,6 +296,13 @@ export async function requireOwnedDirection(workspaceId: string, directionId: st
     .innerJoin(projects, eq(generations.projectId, projects.id))
     .where(and(eq(directions.id, directionId), eq(projects.workspaceId, workspaceId)));
   if (!row) throw notFound("Not found.");
+  const [latest] = await getDb()
+    .select({ id: generations.id })
+    .from(generations)
+    .where(eq(generations.projectId, row.project.id))
+    .orderBy(desc(generations.createdAt), desc(generations.id))
+    .limit(1);
+  if (!latest || latest.id !== row.direction.generationId) throw notFound("Not found.");
   return row;
 }
 
@@ -372,6 +381,15 @@ export async function applyRegeneration(
       section,
       previous: readSection(current, section),
     });
+    const oldRevs = await tx
+      .select({ id: sectionRevisions.id })
+      .from(sectionRevisions)
+      .where(and(eq(sectionRevisions.directionId, directionId), eq(sectionRevisions.section, section)))
+      .orderBy(desc(sectionRevisions.createdAt), desc(sectionRevisions.id))
+      .offset(LIMITS.sectionRevisionsKeep);
+    if (oldRevs.length > 0) {
+      await tx.delete(sectionRevisions).where(inArray(sectionRevisions.id, oldRevs.map((r) => r.id)));
+    }
     const value: SectionValue =
       "titles" in next ? { titles: next.titles, selectedTitle: 0 } : (next as SectionValue);
     const [updated] = await tx
@@ -433,14 +451,19 @@ function toSavedDTO(r: typeof savedItems.$inferSelect): SavedItemDTO {
   return { id: r.id, type: r.type, content: r.content, projectId: r.projectId, createdAt: iso(r.createdAt) };
 }
 
-export async function listSaved(workspaceId: string, type?: SavedType): Promise<SavedItemDTO[]> {
+export async function listSaved(
+  workspaceId: string,
+  type?: SavedType,
+  limit?: number,
+): Promise<SavedItemDTO[]> {
   const conditions = [eq(savedItems.workspaceId, workspaceId)];
   if (type) conditions.push(eq(savedItems.type, type));
   const rows = await getDb()
     .select()
     .from(savedItems)
     .where(and(...conditions))
-    .orderBy(desc(savedItems.createdAt), desc(savedItems.id));
+    .orderBy(desc(savedItems.createdAt), desc(savedItems.id))
+    .limit(limit ?? LIMITS.listDefaultLimit);
   return rows.map(toSavedDTO);
 }
 

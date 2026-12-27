@@ -1,4 +1,5 @@
 import Groq from "groq-sdk";
+import { LIMITS } from "@/lib/limits";
 import { AIError, classifyStatus, type AIProvider, type Prompt } from "./types";
 
 export class GroqProvider implements AIProvider {
@@ -9,7 +10,8 @@ export class GroqProvider implements AIProvider {
     apiKey: string | undefined,
     readonly model: string,
   ) {
-    this.client = apiKey ? new Groq({ apiKey, maxRetries: 0 }) : null;
+    const key = apiKey?.trim();
+    this.client = key ? new Groq({ apiKey: key, maxRetries: 0 }) : null;
   }
 
   async generateJson(p: Prompt, jsonSchema: object, signal: AbortSignal): Promise<unknown> {
@@ -23,6 +25,7 @@ export class GroqProvider implements AIProvider {
             { role: "user", content: p.user },
           ],
           temperature: 0.8,
+          max_completion_tokens: LIMITS.aiMaxOutputTokensDirections,
           response_format: {
             type: "json_schema",
             json_schema: { name: "release_kit", strict: true, schema: jsonSchema as Record<string, unknown> },

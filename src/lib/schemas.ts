@@ -51,8 +51,13 @@ export const hashtagSchema = z
   .regex(/^#[\p{L}\p{M}\p{N}_]+$/u, { message: "Hashtag must start with # and have no spaces" })
   .refine((s) => countChars(s) <= LIMITS.hashtagMax, { message: "Hashtag is too long" });
 
+const UNSAFE_LABEL_RE = /[\r\n\x00-\x08\x0B\x0C\x0E-\x1F\x7F\u200B-\u200D\u200E-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/;
+
 export const linkSchema = z.object({
-  label: text(1, LIMITS.linkLabelMax, "Link label"),
+  label: text(1, LIMITS.linkLabelMax, "Link label").refine(
+    (s) => !UNSAFE_LABEL_RE.test(s),
+    { message: "Link label contains invalid characters" },
+  ),
   url: z
     .string()
     .trim()
@@ -61,7 +66,8 @@ export const linkSchema = z.object({
     .refine(
       (s) => {
         try {
-          new URL(s);
+          const u = new URL(s);
+          if (u.username || u.password) return false;
           return !/[<>\s]/.test(s);
         } catch {
           return false;
@@ -123,11 +129,14 @@ export const sectionOutputSchemas = {
 } as const;
 
 const savedProject = { projectId: uuidSchema.optional() };
-const savedText = (max: number) => z.object({ text: text(1, max, "Text") });
+const fullDescriptionSchema = text(1, LIMITS.descriptionMax, "Description").refine(
+  (s) => !/[<>]/.test(s),
+  { message: "Description cannot contain < or >" },
+);
 
 export const savedCreateSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("title"), ...savedProject, content: z.object({ text: titleSchema }) }),
-  z.object({ type: z.literal("description"), ...savedProject, content: savedText(LIMITS.descriptionMax) }),
+  z.object({ type: z.literal("description"), ...savedProject, content: z.object({ text: fullDescriptionSchema }) }),
   z.object({
     type: z.literal("hashtags"),
     ...savedProject,
@@ -139,7 +148,7 @@ export const savedCreateSchema = z.discriminatedUnion("type", [
     content: z.object({
       kind: directionKindSchema,
       title: titleSchema,
-      description: text(1, LIMITS.descriptionMax, "Description"),
+      description: fullDescriptionSchema,
       hashtags: z.array(hashtagSchema).max(LIMITS.savedHashtagsMax),
     }),
   }),
@@ -155,12 +164,23 @@ export const profileSchema = z.object({
     .max(LIMITS.profileHashtagsMax),
 });
 
+const limitSchema = z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(LIMITS.listMaxLimit)
+  .default(LIMITS.listDefaultLimit);
+
 export const listQuerySchema = z.object({
   q: text(0, LIMITS.searchMax, "Search").optional(),
   type: projectTypeSchema.optional(),
   status: projectStatusSchema.optional(),
+  limit: limitSchema,
 });
-export const savedListQuerySchema = z.object({ type: savedTypeSchema.optional() });
+export const savedListQuerySchema = z.object({
+  type: savedTypeSchema.optional(),
+  limit: limitSchema,
+});
 
 export type ProjectType = z.infer<typeof projectTypeSchema>;
 export type DirectionKind = z.infer<typeof directionKindSchema>;

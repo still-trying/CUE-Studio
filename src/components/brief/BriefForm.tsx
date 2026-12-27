@@ -328,6 +328,7 @@ function BriefFormInner({ initial, persist, edit }: { initial: BriefDraft; persi
           <p className="text-xs text-muted-foreground">
             Results are suggestions for you to check. Free AI services may keep what you send, so
             leave out confidential unreleased material.
+            {edit ? "" : " Unsent drafts are kept in this browser's local storage until generated."}
           </p>
         </div>
       </div>

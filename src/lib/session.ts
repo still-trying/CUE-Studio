@@ -13,8 +13,19 @@ function getSecret(): string {
   return secret;
 }
 
+function getPreviousSecret(): string | null {
+  const prev = process.env.COOKIE_SECRET_PREVIOUS;
+  return prev && prev.length >= 32 ? prev : null;
+}
+
 function sign(id: string, secret: string): string {
   return createHmac("sha256", secret).update(id).digest("base64url");
+}
+
+function matchesSecret(id: string, sig: string, secret: string): boolean {
+  const expected = Buffer.from(sign(id, secret));
+  const given = Buffer.from(sig);
+  return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
 /** Cookie value: `<workspace uuid>.<hmac>`. */
@@ -23,25 +34,33 @@ export function signWorkspaceId(id: string, secret: string = getSecret()): strin
 }
 
 /** Returns the workspace id if the signature is valid, otherwise null. */
-export function verifyCookieValue(value: string, secret: string = getSecret()): string | null {
+export function verifyCookieValue(value: string, secret?: string): string | null {
+  const primary = secret ?? getSecret();
   const parts = value.split(".");
   if (parts.length !== 2) return null;
   const [id, sig] = parts;
   if (!UUID_RE.test(id) || !sig) return null;
-  const expected = Buffer.from(sign(id, secret));
-  const given = Buffer.from(sig);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
-  return id;
+  if (matchesSecret(id, sig, primary)) return id;
+  if (secret === undefined) {
+    const previous = getPreviousSecret();
+    if (previous && matchesSecret(id, sig, previous)) return id;
+  }
+  return null;
 }
 
 function cookieValue(req: Request, name: string): string | null {
   const header = req.headers.get("cookie");
   if (!header) return null;
+  let found: string | null = null;
   for (const part of header.split(";")) {
     const i = part.indexOf("=");
-    if (i > -1 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+    if (i > -1 && part.slice(0, i).trim() === name) {
+      // Reject duplicate cookies to prevent cookie-tossing shadowing.
+      if (found !== null) return null;
+      found = part.slice(i + 1).trim();
+    }
   }
-  return null;
+  return found;
 }
 
 /** Workspace id from a valid signed cookie, or null. */

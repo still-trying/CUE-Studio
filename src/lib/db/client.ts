@@ -9,8 +9,18 @@ export type AppDb = PgDatabase<PgQueryResultHKT, typeof schema>;
 function createDb(): AppDb {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
+  if (process.env.NODE_ENV === "production" && /[?&]sslmode=disable(?:&|$)/i.test(url)) {
+    throw new Error("DATABASE_URL must not disable SSL in production");
+  }
   // Pool (WebSocket) mode, because Drizzle transactions need a session.
-  return drizzle(new Pool({ connectionString: url }), { schema }) as unknown as AppDb;
+  const pool = new Pool({
+    connectionString: url,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 30_000,
+    max: 10,
+  });
+  pool.on("error", (err: Error) => console.error("[db] pool error:", err.name));
+  return drizzle(pool, { schema }) as unknown as AppDb;
 }
 
 let db: AppDb | undefined;
