@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   COOKIE_NAME,
   readWorkspaceId,
@@ -9,7 +9,12 @@ import {
 import { AppError } from "@/lib/errors";
 
 const secret = "test-secret-test-secret-test-secret-1234";
+const previousSecret = "previous-secret-previous-secret-123456";
 const id = "3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const reqWith = (cookie?: string) =>
   new Request("http://localhost/api/x", { headers: cookie ? { cookie } : {} });
@@ -68,5 +73,28 @@ describe("requireWorkspace", () => {
   it("refuses to run with a missing or short secret", async () => {
     process.env.COOKIE_SECRET = "short";
     await expect(requireWorkspace(reqWith(`${COOKIE_NAME}=x.y`))).rejects.toThrow(/COOKIE_SECRET/);
+  });
+
+  it("accepts a cookie signed with COOKIE_SECRET_PREVIOUS and rejects an unrelated secret", async () => {
+    vi.stubEnv("COOKIE_SECRET", secret);
+    vi.stubEnv("COOKIE_SECRET_PREVIOUS", previousSecret);
+    const rotated = signWorkspaceId(id, previousSecret);
+    const unrelated = signWorkspaceId(id, "unrelated-secret-unrelated-secret-1234");
+
+    expect(verifyCookieValue(rotated)).toBe(id);
+    expect(readWorkspaceId(reqWith(`${COOKIE_NAME}=${rotated}`))).toBe(id);
+    await expect(requireWorkspace(reqWith(`${COOKIE_NAME}=${rotated}`))).resolves.toBe(id);
+
+    expect(verifyCookieValue(unrelated)).toBeNull();
+    expect(readWorkspaceId(reqWith(`${COOKIE_NAME}=${unrelated}`))).toBeNull();
+  });
+
+  it("returns null from readWorkspaceId when duplicate cue_ws cookies are sent", () => {
+    vi.stubEnv("COOKIE_SECRET", secret);
+    const valid = signWorkspaceId(id, secret);
+    const forged = `${id}.AAAA`;
+
+    expect(readWorkspaceId(reqWith(`${COOKIE_NAME}=${valid}; ${COOKIE_NAME}=${valid}`))).toBeNull();
+    expect(readWorkspaceId(reqWith(`${COOKIE_NAME}=${forged}; ${COOKIE_NAME}=${valid}`))).toBeNull();
   });
 });

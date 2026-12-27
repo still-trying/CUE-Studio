@@ -36,6 +36,7 @@ interface Opts {
   body?: unknown;
   raw?: string;
   ip?: string;
+  headers?: Record<string, string>;
 }
 const req = (method: string, path: string, o: Opts = {}) =>
   new Request(`http://localhost${path}`, {
@@ -44,6 +45,7 @@ const req = (method: string, path: string, o: Opts = {}) =>
       ...(o.cookie ? { cookie: o.cookie } : {}),
       ...(o.ip ? { "x-forwarded-for": o.ip } : {}),
       ...(o.body !== undefined || o.raw !== undefined ? { "content-type": "application/json" } : {}),
+      ...o.headers,
     },
     body: o.raw ?? (o.body !== undefined ? JSON.stringify(o.body) : undefined),
   });
@@ -74,6 +76,18 @@ describe("session route", () => {
   it("replaces a tampered cookie with a fresh workspace", async () => {
     const res = await sessionPOST(req("POST", "/api/session", { cookie: `${COOKIE_NAME}=forged.value` }));
     expect(res.headers.get("set-cookie")).toContain(`${COOKIE_NAME}=`);
+  });
+
+  it("enforces per-IP rate limit on un-cookied session mints", async () => {
+    const ip = "198.51.100.42";
+    for (let i = 1; i <= 20; i++) {
+      const res = await sessionPOST(req("POST", "/api/session", { ip }));
+      expect(res.status, `mint ${i}`).toBe(200);
+    }
+    const blocked = await sessionPOST(req("POST", "/api/session", { ip }));
+    expect(blocked.status).toBe(429);
+    expect(await errorCode(blocked)).toBe("RATE_LIMITED");
+    expect(blocked.headers.get("retry-after")).toBe("600");
   });
 });
 
@@ -222,6 +236,43 @@ describe("validation", () => {
     expect((await savedDELETE(req("DELETE", `/api/saved/${item.id}`, { cookie: c }), idCtx(item.id))).status).toBe(404);
   });
 
+  it("rejects cross-origin and cross-site POST /api/projects requests", async () => {
+    const c = await session();
+    const badOrigin = await projectsPOST(
+      req("POST", "/api/projects", { cookie: c, body: brief, headers: { origin: "https://evil.example" } }),
+    );
+    expect(badOrigin.status).toBe(400);
+    expect(await errorCode(badOrigin)).toBe("VALIDATION");
+
+    const crossSite = await projectsPOST(
+      req("POST", "/api/projects", { cookie: c, body: brief, headers: { "sec-fetch-site": "cross-site" } }),
+    );
+    expect(crossSite.status).toBe(400);
+    expect(await errorCode(crossSite)).toBe("VALIDATION");
+  });
+
+  it("rejects non-JSON Content-Type with VALIDATION", async () => {
+    const c = await session();
+    const res = await projectsPOST(
+      req("POST", "/api/projects", { cookie: c, body: brief, headers: { "content-type": "text/plain" } }),
+    );
+    expect(res.status).toBe(400);
+    expect(await errorCode(res)).toBe("VALIDATION");
+  });
+
+  it("sets Cache-Control: private, no-store and Vary: Cookie on private and error responses", async () => {
+    const c = await session();
+    const ok = await projectsGET(req("GET", "/api/projects", { cookie: c }));
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("cache-control")).toBe("private, no-store");
+    expect(ok.headers.get("vary")).toBe("Cookie");
+
+    const err = await projectsGET(req("GET", "/api/projects"));
+    expect(err.status).toBe(400);
+    expect(err.headers.get("cache-control")).toBe("private, no-store");
+    expect(err.headers.get("vary")).toBe("Cookie");
+  });
+
   it("filters the project list from query params", async () => {
     const c = await session();
     await projectsPOST(req("POST", "/api/projects", { cookie: c, body: { ...brief, title: "Findable" } }));
@@ -247,6 +298,9 @@ describe("AI routes", () => {
     const eleventh = await generatePOST(req("POST", `/api/projects/${id}/generate`, { cookie: c, ip }), idCtx(id));
     expect(eleventh.status).toBe(429);
     expect(await errorCode(eleventh)).toBe("RATE_LIMITED");
+    expect(eleventh.headers.get("retry-after")).toBe("600");
+    expect(eleventh.headers.get("cache-control")).toBe("private, no-store");
+    expect(eleventh.headers.get("vary")).toBe("Cookie");
 
     // A different IP is not affected.
     const other = await generatePOST(req("POST", `/api/projects/${id}/generate`, { cookie: c, ip: "203.0.113.78" }), idCtx(id));

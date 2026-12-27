@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "@/lib/limits";
-import { briefSchema, directionPatchSchema, directionsSchema, titleSchema } from "@/lib/schemas";
+import {
+  briefSchema,
+  directionPatchSchema,
+  directionsSchema,
+  linkSchema,
+  savedCreateSchema,
+  titleSchema,
+} from "@/lib/schemas";
 import { clampText, countChars } from "@/lib/text";
 import { composeDescription, mergeHashtags } from "@/lib/youtube";
 
@@ -150,5 +157,37 @@ describe("directionPatchSchema", () => {
     const thirteen = [...twelve, "#t12"];
     expect(directionPatchSchema.safeParse({ hashtags: twelve }).success).toBe(true);
     expect(directionPatchSchema.safeParse({ hashtags: thirteen }).success).toBe(false);
+  });
+});
+
+describe("linkSchema", () => {
+  it("rejects userinfo in https URLs", () => {
+    expect(linkSchema.safeParse({ label: "Site", url: "https://user:pass@example.com" }).success).toBe(false);
+    expect(linkSchema.safeParse({ label: "Site", url: "https://example.com" }).success).toBe(true);
+  });
+
+  it("rejects control and bidi characters in labels", () => {
+    expect(linkSchema.safeParse({ label: "Site\x00Name", url: "https://example.com" }).success).toBe(false);
+    expect(linkSchema.safeParse({ label: "Site\nName", url: "https://example.com" }).success).toBe(false);
+    expect(linkSchema.safeParse({ label: "Site\u202EName", url: "https://example.com" }).success).toBe(false);
+  });
+});
+
+describe("savedCreateSchema", () => {
+  it("rejects <script> in description and direction.description", () => {
+    expect(
+      savedCreateSchema.safeParse({ type: "description", content: { text: "Hi <script>alert(1)</script>" } }).success,
+    ).toBe(false);
+    expect(
+      savedCreateSchema.safeParse({
+        type: "direction",
+        content: {
+          kind: "emotional",
+          title: "One",
+          description: "Hi <script>alert(1)</script>",
+          hashtags: ["#cue"],
+        },
+      }).success,
+    ).toBe(false);
   });
 });
