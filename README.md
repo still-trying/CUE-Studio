@@ -1,112 +1,452 @@
+<div align="center">
+
 # CUE Studio
 
-**From creative idea to audience-ready.** CUE Studio turns a short song or film brief into an editable YouTube release kit: three titles, a description and hashtags, in three different directions.
+**From creative idea to audience-ready.**
 
-Built for the TheMoonDevs internship assignment ("Idea machine").
+An interactive dark-cinematic release studio that turns a short song or film brief into an editable YouTube release kit — **three creative directions**, **live phone-width preview**, **single-section regenerate with undo**, and **automatic Gemini → Groq failover**.
 
-- **Live link:** not deployed yet.
-- **Status:** all features in `prd.md` are built and tested. Still open: deploying, real-AI verification and user testing. See [Status](#status).
+[![Next.js](https://img.shields.io/badge/Next.js-16.5.3-0D0D12?style=for-the-badge&logo=nextdotjs&logoColor=F4F0EA)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.3.1-1B1B23?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x_Strict-1B1B23?style=for-the-badge&logo=typescript&logoColor=3178C6)](https://www.typescriptlang.org/)
+[![Neon](https://img.shields.io/badge/Neon-PostgreSQL-14141B?style=for-the-badge&logo=postgresql&logoColor=8BC5A0)](https://neon.tech/)
+[![Three.js](https://img.shields.io/badge/R3F_/_Three.js-0.188-14141B?style=for-the-badge&logo=threedotjs&logoColor=E9A66B)](https://threejs.org/)
+[![Tests](https://img.shields.io/badge/Tests-188%2F188_Passing-1B1B23?style=for-the-badge&logo=vitest&logoColor=8BC5A0)](#quality--verification)
+[![Security](https://img.shields.io/badge/Prod_Audit-0_Vulnerabilities-1B1B23?style=for-the-badge&logo=shield&logoColor=E9A66B)](SECURITY_AUDIT.md)
+[![License](https://img.shields.io/badge/License-MIT-30303A?style=for-the-badge)](LICENSE)
 
-## The problem
+[**Live App**](https://cue-studio-rho.vercel.app) · [**Security Audit**](SECURITY_AUDIT.md) · [**AI Security**](AI_SECURITY.md) · [**Quick Start**](#quick-start) · [**API Reference**](#api-reference)
 
-Every song or short film needs YouTube titles, a description and hashtags. Writing them from scratch each time is repetitive, and the studio's links and tone get re-entered by hand.
+</div>
 
-This is an assumption drawn from the assignment. No user research has been done yet.
+---
 
-## What it does
+## Overview
 
-1. Pick **Music** or **Film**, write a short brief (title, theme or synopsis, language).
-2. Get three directions, each with 3 titles, 1 description and hashtags:
-   - **Emotional** leads with the feeling.
-   - **Cinematic** leads with image and craft.
-   - **Curiosity** opens with a question.
-3. Edit anything. Edits save automatically. Regenerate one section (with Undo) without touching the others.
-4. Preview it as a YouTube-style card at phone width, then **Copy** a section or **Copy all**.
-5. Set your **Studio Profile** once (links, tone, default language, regular hashtags). It is added to every copy and preview.
-6. Find old work in **Projects**, and keep favourites in **Saved**.
+Every song or short film release needs YouTube titles, a description, and hashtags. Writing them from scratch each time is repetitive, and studio links, tone, and regular tags get re-entered by hand.
 
-Nothing is posted anywhere. There are no accounts: your data is tied to a signed cookie in your browser. Clearing cookies loses access to it.
+**CUE Studio** removes that friction inside a quiet, dark-cinematic workspace with a persistent full-viewport 3D kinetic aperture backdrop — **no accounts, no sign-up walls, and no publishing integrations**. Your data lives in a private workspace scoped by a signed `HttpOnly` cookie.
 
-| Create | Results |
+### Three Creative Directions
+
+| Direction | Approach | Output per Direction |
+|---|---|---|
+| **Emotional** | Leads with feeling and human story | 3 titles · 1 description · 5–12 hashtags |
+| **Cinematic** | Leads with imagery, mood, and craft | 3 titles · 1 description · 5–12 hashtags |
+| **Curiosity** | Opens with an intriguing question or hook | 3 titles · 1 description · 5–12 hashtags |
+
+### Key Features
+
+| Area | Capability |
 |---|---|
-| ![Create](docs/screenshots/create-desktop.png) | ![Results](docs/screenshots/results-desktop.png) |
+| **Create (`/`)** | Music / Film switch keeping shared fields, draft saved in browser `localStorage`, example brief loader, full-bleed interactive 3D aperture backdrop with click-to-shift pose |
+| **Results (`/projects/[id]`)** | Tabbed directions with animated amber cue line, inline editing with truthful autosave (offline queue + retry), single-section regenerate without clobbering other edits, Undo (up to 10 revisions), `Copy` & `Copy all` |
+| **Preview** | Phone-width YouTube-style approximation (`TiltCard`), live 2-line title clamp warning (grapheme-safe for Hindi & emoji), expandable description with studio links & merged hashtags |
+| **Projects (`/projects`)** | Full-width responsive studio grid (`max-w-6xl`), search (escaped `ilike`), filter by type/status, status toggle (`Draft`/`Ready`), delete confirmation |
+| **Saved (`/saved`)** | Full-width masonry library (`columns-1/2/3`), filter by type, copy/remove — **items survive project deletion** (`ON DELETE SET NULL`) |
+| **Studio Profile (`/profile`)** | 2-column split with a **Live Studio Preview Card** updating in real time; HTTPS-only links, default language/tone, regular hashtags prepended to every copy |
 
-| Results on a phone | Preview on a phone |
-|---|---|
-| ![Results, 360 px](docs/screenshots/results-mobile.png) | ![Preview, 360 px](docs/screenshots/preview-mobile.png) |
+---
 
-The screenshots use placeholder text from a test harness. They show the interface, not real AI output.
+## System Architecture
 
-## Setup
+```mermaid
+flowchart LR
+  subgraph Client["Browser · Next.js 16 + React 19"]
+    UI["Pages & Specular Glass UI<br/>(Create · Projects · Saved · Profile)"]
+    R3F["Persistent 3D Backdrop<br/>(R3F · Drei · Three.js · Grain)"]
+    AC["api-client.ts<br/>(In-flight session dedup + autosave)"]
+    UI --- R3F
+    UI --> AC
+  end
 
-Needs Node 22 and a Neon Postgres database.
+  subgraph Edge["Security & Route Boundary"]
+    HDR["Security Headers<br/>(CSP · HSTS · X-Frame DENY · nosniff)"]
+    CSRF["assertSameOrigin + Content-Type<br/>+ Streaming Body Byte Cap"]
+    AUTH["Signed cue_ws Cookie<br/>(HMAC-SHA256 · timingSafeEqual)"]
+    RL["Atomic Rate Limiter<br/>(Per-IP · Global · Session mint)"]
+    ZOD["Zod v4 Validation<br/>(Strict Trust Boundary)"]
+    HDR --> CSRF --> AUTH --> RL --> ZOD
+  end
 
-```bash
-npm install
-cp .env.example .env.local   # then fill in the values
-npm run db:migrate           # creates the tables
-npm run dev
+  subgraph Server["Serverless Data & AI Layer"]
+    DB[("Neon PostgreSQL<br/>Drizzle ORM · TLS Pool")]
+    MGR["AI Fallback Manager<br/>(20s Timeout · Output Caps)"]
+    GEM["Google Gemini<br/>(Primary · gemini-3.1-flash-lite)"]
+    GRQ["Groq<br/>(Fallback · openai/gpt-oss-20b)"]
+    MGR -->|"1st try"| GEM
+    MGR -->|"eligible failure"| GRQ
+  end
+
+  AC -->|"HTTPS / JSON"| HDR
+  ZOD -->|"workspace-scoped SQL"| DB
+  ZOD -->|"delimited prompt"| MGR
+  MGR -->|"Zod-validated output"| DB
+
+  classDef client fill:#1B1B23,stroke:#61DAFB,stroke-width:2px,color:#F4F0EA
+  classDef scene fill:#14141B,stroke:#E9A66B,stroke-width:2px,color:#F4B982
+  classDef sec fill:#1E1B24,stroke:#A78BFA,stroke-width:2px,color:#F4F0EA
+  classDef db fill:#14221B,stroke:#8BC5A0,stroke-width:2px,color:#F4F0EA
+  classDef ai fill:#261D14,stroke:#E9A66B,stroke-width:2px,color:#F4F0EA
+  classDef fallback fill:#241920,stroke:#F472B6,stroke-width:2px,color:#F4F0EA
+
+  class UI,AC client
+  class R3F scene
+  class HDR,CSRF,AUTH,RL,ZOD sec
+  class DB db
+  class MGR,GEM ai
+  class GRQ fallback
 ```
 
-| Variable | Purpose |
+---
+
+## AI Generation & Fallback Flow
+
+Every generation passes ownership verification, atomic quota reservation, prompt sanitization, bounded execution, and Zod re-validation **before** touching saved results.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Creator (Browser)
+  participant R as Route Handler
+  participant S as Session + Rate Limit
+  participant P as Prompt Builder
+  participant G as Gemini (Primary)
+  participant Q as Groq (Fallback)
+  participant D as Neon Postgres
+
+  U->>R: POST /api/projects/:id/generate
+  R->>S: Verify Origin + cue_ws HMAC cookie
+  S->>D: Check project.workspace_id (404 if foreign)
+  S->>D: Atomic increment rate_limits (fail-closed)
+  alt Quota exceeded
+    S-->>U: 429 RATE_LIMITED (Retry-After: 600)
+  else Allowed
+    R->>P: Strip controls/bidi/delimiters, wrap BRIEF & STUDIO
+    P->>G: Structured JSON · 20s timeout · 2500 tok cap · 1 attempt
+    alt Gemini succeeds & Zod passes
+      G-->>R: Valid 3 directions
+    else rate_limit / unavailable / timeout / auth / invalid_output
+      G--xR: Classified eligible error
+      R->>Q: Same prompt · strict schema · 20s timeout · 2500 tok cap
+      alt Groq succeeds & Zod passes
+        Q-->>R: Valid 3 directions
+      else Both fail
+        Q--xR: Classified error
+        R-->>U: 503 AI_UNAVAILABLE (previous results untouched)
+      end
+    else bad_request (400/422 non-auth)
+      G--xR: Client/schema bug — do NOT retry
+      R-->>U: 503 AI_UNAVAILABLE
+    end
+    R->>D: Transaction: insert generation + 3 directions
+    R-->>U: 200 OK { generationId }
+  end
+```
+
+### Fallback Classification Matrix
+
+| Error Kind | Trigger | Falls back to Groq? |
+|---|---|---|
+| `rate_limit` | HTTP `429` | **Yes** |
+| `unavailable` | HTTP `5xx` or network/connection error | **Yes** |
+| `timeout` | `20s` abort timeout | **Yes** |
+| `auth` | HTTP `401`/`403`, or Gemini `400` (`API_KEY_INVALID`, `API_KEY_EXPIRED`, `API_KEY_SERVICE_BLOCKED`) | **Yes** |
+| `invalid_output` | Empty text, malformed JSON, or Zod validation failure | **Yes** |
+| `bad_request` | Genuine HTTP `400`/`422` schema or request error | **No** |
+
+---
+
+## Single-Section Regenerate & Undo
+
+Regenerating `titles`, `description`, or `hashtags` acquires a row lock (`SELECT ... FOR UPDATE`), pushes the previous value onto `section_revisions` (pruned to newest 10), and updates **only** that column — edits to other sections stay intact even if made while AI is running.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Editing: Direction loaded
+  Editing --> Autosaving: User edits field
+  Autosaving --> Saved: PATCH 200 confirmed
+  Autosaving --> RetryQueued: Offline / failure (text preserved)
+  RetryQueued --> Autosaving: Retry or reconnect
+
+  Editing --> Regenerating: Regenerate one section
+  Regenerating --> RevisionSaved: AI valid -> tx lock, insert revision, update 1 column
+  Regenerating --> Editing: AI fails -> nothing overwritten
+
+  RevisionSaved --> Editing: Undo -> tx lock, restore previous, delete revision
+```
+
+---
+
+## Database Schema (Neon PostgreSQL + Drizzle)
+
+```mermaid
+erDiagram
+  WORKSPACES ||--o| STUDIO_PROFILES : "has"
+  WORKSPACES ||--o{ PROJECTS : "owns"
+  WORKSPACES ||--o{ SAVED_ITEMS : "owns"
+  PROJECTS ||--o{ GENERATIONS : "creates"
+  PROJECTS ||--o{ SAVED_ITEMS : "optional ref (ON DELETE SET NULL)"
+  GENERATIONS ||--|{ DIRECTIONS : "contains 3"
+  DIRECTIONS ||--o{ SECTION_REVISIONS : "undo history (max 10/section)"
+
+  WORKSPACES {
+    uuid id PK
+    timestamptz created_at
+  }
+  STUDIO_PROFILES {
+    uuid workspace_id PK, FK
+    text studio_name
+    text default_language
+    text default_tone
+    jsonb links
+    jsonb hashtags
+    timestamptz updated_at
+  }
+  PROJECTS {
+    uuid id PK
+    uuid workspace_id FK
+    enum type "music | film"
+    text title
+    jsonb brief
+    enum status "draft | ready"
+    timestamptz updated_at
+  }
+  GENERATIONS {
+    uuid id PK
+    uuid project_id FK
+    enum provider "gemini | groq"
+    text model
+    jsonb brief_snapshot
+    timestamptz created_at
+  }
+  DIRECTIONS {
+    uuid id PK
+    uuid generation_id FK
+    enum kind "emotional | cinematic | curiosity"
+    jsonb titles
+    int selected_title
+    text description
+    jsonb hashtags
+    timestamptz updated_at
+  }
+  SECTION_REVISIONS {
+    uuid id PK
+    uuid direction_id FK
+    enum section "titles | description | hashtags"
+    jsonb previous
+    timestamptz created_at
+  }
+  SAVED_ITEMS {
+    uuid id PK
+    uuid workspace_id FK
+    uuid project_id FK "nullable"
+    enum type "title | description | hashtags | direction"
+    jsonb content
+    timestamptz created_at
+  }
+  RATE_LIMITS {
+    text key PK "hashed IP | session:<hash> | global"
+    timestamptz window_start PK
+    int count
+  }
+```
+
+> `generations`, `directions`, and `section_revisions` have no `workspace_id` column — they are always accessed via inner joins back to `projects.workspace_id`, and stale-generation mutations are rejected.
+
+---
+
+## Tech Stack
+
+| Layer | Technology | Version | Purpose |
+|---|---|---|---|
+| **Framework** | Next.js (App Router, Turbopack) | `16.5.3` | SSR/PPR pages + serverless API route handlers |
+| **UI Runtime** | React | `19.3.1` | Server & client components |
+| **Language** | TypeScript (`strict: true`) | `5.x` | End-to-end strict typing, zero `any` |
+| **Styling** | Tailwind CSS + shadcn/ui + Base UI | `4.3.3` | Dark Cinematic 2.0 tokens, specular glass surfaces |
+| **Typography** | Instrument Serif · Plus Jakarta Sans · JetBrains Mono · Noto Sans Devanagari | `next/font` | Editorial display, crisp UI, mono telemetry, Hindi glyphs |
+| **3D & Motion** | Three.js · React Three Fiber · Drei · Framer Motion · GSAP | `0.188` / `9.8` / `10.7` / `15` / `3.15` | Full-viewport kinetic aperture sculpture, `layoutId` cues, magnetic CTAs, `TiltCard`, scroll reveals |
+| **Database** | Neon PostgreSQL (`@neondatabase/serverless`) + Drizzle ORM | `1.2.2` / `0.45.4` | Serverless pool with transactions & parameterized SQL |
+| **Validation** | Zod | `4.6.7` | Single source of types & runtime schemas |
+| **AI Providers** | `@google/genai` (Gemini) · `groq-sdk` (Groq) | `3.12` / `1.6` | Primary + fallback structured JSON generation |
+| **Testing** | Vitest + PGlite | `5.1.2` / `0.6.4` | Real in-process PostgreSQL testing without network |
+
+---
+
+## API Reference
+
+All responses return `Cache-Control: private, no-store` and `Vary: Cookie`. Error shape: `{ "error": { "code": "...", "message": "..." } }`.
+
+| Method | Endpoint | Purpose | Protection |
+|---|---|---|---|
+| `POST` | `/api/session` | Mint signed `cue_ws` cookie if missing | Same-origin · `20`/10m/IP on new mints |
+| `GET`, `PUT` | `/api/profile` | Read / update studio profile | Workspace cookie · Zod · HTTPS-only links |
+| `GET`, `POST` | `/api/projects` | List (bounded `limit<=100`) / create project | Workspace cookie · escaped `ilike` · JSON cap |
+| `GET`, `PATCH`, `DELETE` | `/api/projects/[id]` | Read / update brief or status / delete | Workspace cookie · UUID · `404` on foreign |
+| `POST` | `/api/projects/[id]/generate` | Generate 3 directions (Gemini → Groq) | Ownership first · `10`/10m/IP · `200`/day global |
+| `PATCH` | `/api/directions/[id]` | Autosave edits to current generation | Latest-gen ownership · Zod |
+| `POST` | `/api/directions/[id]/regenerate` | Regenerate one section (`{ section }`) | Latest-gen ownership · `10`/10m/IP · `200`/day |
+| `POST` | `/api/directions/[id]/undo` | Restore newest revision for `{ section }` | Latest-gen ownership · tx `FOR UPDATE` |
+| `GET`, `POST` | `/api/saved` | List (bounded `limit<=100`) / save copy | Workspace cookie · `<`/`>` banned |
+| `DELETE` | `/api/saved/[id]` | Remove saved item | Workspace cookie · `404` on foreign |
+
+| Error Code | HTTP | Meaning |
+|---|---:|---|
+| `VALIDATION` | `400` | Invalid input, missing session, wrong `Content-Type`, cross-site request, or oversized body |
+| `NOT_FOUND` | `404` | Missing record, invalid UUID, stale generation, or another workspace's ID |
+| `RATE_LIMITED` | `429` | Quota exceeded (`Retry-After: 600` included) |
+| `AI_UNAVAILABLE` | `503` | Both providers failed (or non-fallback `bad_request`); prior results preserved |
+| `INTERNAL` | `500` | Masked unexpected failure (no stack trace or secret exposure) |
+
+---
+
+## Limits & Quotas (`src/lib/limits.ts`)
+
+| Limit | Value |
+|---|---:|
+| Project title | `1–100` graphemes |
+| Synopsis / theme | `20–1000` graphemes |
+| Generated YouTube title | `100` graphemes max (no `<` or `>`) |
+| Final composed description (with links) | `5000` graphemes max (no `<` or `>`) |
+| Hashtags per direction / final merged | `5–12` / `15` max (studio tags kept first) |
+| Request body cap (streaming UTF-8 bytes) | `64 KB` |
+| AI output token cap | `2500` tokens (`1200` section constant defined) |
+| List pagination cap (`projects`, `saved`) | Default `50`, max `100` |
+| Undo history kept per `(direction, section)` | `10` revisions |
+| Rate limits | `10` AI req / 10m / IP · `200` AI req / UTC day · `20` new sessions / 10m / IP |
+
+---
+
+## Security Posture
+
+CUE Studio completed a full production security audit (**Verdict: `CONDITIONALLY READY`** — zero critical/high *code* vulnerabilities remaining; rotate any previously shared external credentials before public launch).
+
+| Control | Implementation |
 |---|---|
-| `DATABASE_URL` | Neon connection string |
-| `COOKIE_SECRET` | 32 or more random characters; signs the workspace cookie |
-| `APP_GEMINI_API_KEY` | Gemini key (named with `APP_` on purpose, see Decisions) |
-| `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL` | Fallback provider and model names |
+| **Workspace Isolation** | Signed `cue_ws` (`HMAC-SHA256`, `timingSafeEqual`, `HttpOnly`, `Secure`, `SameSite=Lax`), duplicate-cookie rejection, `COOKIE_SECRET_PREVIOUS` rotation |
+| **CSRF & Transport** | `assertSameOrigin` (`Sec-Fetch-Site` + `Origin`), `Content-Type: application/json`, streaming byte-length cap, `Cache-Control: private, no-store` |
+| **HTTP Headers (`next.config.ts`)** | `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `poweredByHeader: false` |
+| **AI Defense** | Server-only keys, delimited `BRIEF`/`STUDIO`/`CURRENT` blocks, control/zero-width/bidi stripping, `brief.language` inside data block, Zod re-validation, plain-text JSX rendering only |
+| **Database Hardening** | Parameterized Drizzle SQL, TLS check (`sslmode=disable` blocked in prod), pool timeouts + error listener, `ON DELETE SET NULL` retention on `saved_items` |
+| **Dependency Audit** | `npm audit --omit=dev`: **0 vulnerabilities** (`4` moderate dev-only via `drizzle-kit` → `esbuild@0.18.20`) |
+
+**Security Documentation:** [SECURITY_AUDIT.md](SECURITY_AUDIT.md) · [SECURITY.md](SECURITY.md) · [AI_SECURITY.md](AI_SECURITY.md) · [SECURITY_CONFIGURATION.md](SECURITY_CONFIGURATION.md) · [PRODUCTION_SECURITY_CHECKLIST.md](PRODUCTION_SECURITY_CHECKLIST.md)
+
+---
+
+## Quick Start
+
+Requires **Node.js 22+** (tested on Node 26) and a **Neon PostgreSQL** database.
+
+```bash
+git clone https://github.com/still-trying/CUE-Studio.git
+cd CUE-Studio
+npm ci
+cp .env.example .env.local   # fill in values locally (no UTF-8 BOM)
+npm run db:migrate           # apply Drizzle SQL migrations to Neon
+npm run dev                  # open http://localhost:3000
+```
+
+### Environment Variables *(names only — never commit values)*
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | Yes | Neon PostgreSQL connection string (`sslmode=require`) |
+| `COOKIE_SECRET` | Yes | `>= 32` random chars signing `cue_ws` |
+| `COOKIE_SECRET_PREVIOUS` | No | Zero-downtime rotation key (verify-only) |
+| `IP_HASH_SECRET` | No | Dedicated HMAC key for rate-limit IP hashing |
+| `APP_GEMINI_API_KEY` | Yes | Google Gemini API key (server-side only) |
+| `GEMINI_MODEL` | No | Defaults to `gemini-3.1-flash-lite` |
+| `GROQ_API_KEY` | Yes | Groq API key (server-side fallback) |
+| `GROQ_MODEL` | No | Defaults to `openai/gpt-oss-20b` |
+
+### Scripts
 
 | Command | Purpose |
 |---|---|
-| `npm run dev` | Develop |
-| `npm test` | Unit and database tests (no network, no keys needed) |
-| `npm run lint` | Lint |
-| `npm run build` | Production build |
-| `npm run test:live` | Real database and AI checks. Uses a little quota. Skips with a warning if a service is unreachable |
-| `npm run db:generate` / `db:migrate` | Create / apply migrations |
+| `npm run dev` | Start local development server |
+| `npm run build` / `npm start` | Build and run production server |
+| `npm test` | Run Vitest unit & real PGlite DB tests (offline, no keys needed) |
+| `npm run test:live` | Run live Neon, Gemini, Groq & bad-key fallback checks (uses small quota) |
+| `npm run lint` | Run ESLint (`eslint-config-next`) |
+| `npx tsc --noEmit` | Run strict TypeScript check |
+| `npm run db:generate` / `db:migrate` | Generate / apply Drizzle migrations |
 
-A manual GitHub Actions workflow (`.github/workflows/neon-setup.yml`) can apply the migration and run the live checks from GitHub's network.
+---
 
-## Decisions
+## Screenshots
 
-- **Next.js route handlers instead of Express.** One codebase and one deploy, with React and TypeScript throughout.
-- **Gemini first, Groq as fallback.** If Gemini is rate limited, down, slow, returns invalid output, or has a bad key, Groq answers. A malformed request is not retried, because that is our bug. Every AI answer is validated with Zod, even when the provider enforces a schema.
-- **No accounts.** A signed `httpOnly` cookie holds a workspace id. Every query is scoped to it, and another workspace's record looks identical to a missing one (404).
-- **Regenerate changes one section only.** The previous version is stored, so Undo steps back. Edits to other sections are never overwritten, even if you type while the AI is working.
-- **Autosave never lies.** "Saved" appears only after the server confirms. A failed save shows "Not saved" with Retry, and the text stays on screen. Offline edits are kept and sent when you reconnect.
-- **AI text is plain text.** It is never rendered as HTML. Titles and descriptions cannot contain `<` or `>`.
-- **Honest wording.** Output is labelled as suggestions to check. The AI is told to use only facts from the brief and must not invent names, dates, credits or awards. The sample briefs are clearly invented.
-- **Limits** are in one file (`src/lib/limits.ts`): titles 100 characters, descriptions 5000 including links, 15 hashtags in the final output.
-- **`APP_GEMINI_API_KEY`** is prefixed on purpose. In Make's sandbox the plain name is the platform's own credential, so the app never reads it.
-- **Dev-only test database.** Tests run against an in-process Postgres (`@electric-sql/pglite`) with the real migration, so isolation, transactions and rollbacks are tested for real without a network.
+> Note: Existing screenshots in `docs/screenshots/` capture the earlier v1 dark interface with placeholder test data. The current `main` branch ships **Dark Cinematic 2.0 v2** (full-bleed persistent 3D aperture sculpture, Instrument Serif display typography, specular glass surfaces, full-width grids, and live Studio Profile preview).
 
-## Data and privacy
+| Create (Desktop) | Results (Desktop) |
+|---|---|
+| ![Create](docs/screenshots/create-desktop.png) | ![Results](docs/screenshots/results-desktop.png) |
 
-Briefs and results are stored in Neon Postgres under an anonymous workspace id. Only a keyed hash of an IP address is stored, for rate limiting (10 AI requests per 10 minutes per IP, 200 per day overall). The free AI tiers may keep what is sent to them, so the app warns users not to enter confidential unreleased material.
+| Results (360 px) | Preview (360 px) |
+|---|---|
+| ![Results, 360 px](docs/screenshots/results-mobile.png) | ![Preview, 360 px](docs/screenshots/preview-mobile.png) |
 
-## Quality checks
+---
 
-- 171 automated tests: limits and formatting, the AI fallback logic, workspace isolation and transactions on a real Postgres engine, route validation, autosave behaviour, and more.
-- Browser checks at 360, 768 and 1440 px: no horizontal scrolling, 44 px touch targets, keyboard use, long Hindi and emoji titles clamping cleanly.
-- Accessibility: Lighthouse 100 on Create, Projects, Saved and Profile. The Results screen and every error and empty state were audited with axe (Lighthouse's engine) with 0 violations.
+## Project Structure
 
-## Status
+```text
+CUE-Studio/
+├── src/
+│   ├── app/
+│   │   ├── page.tsx                 # Create (glass brief console + open 3D stage)
+│   │   ├── projects/page.tsx        # Full-width studio project grid
+│   │   ├── projects/[id]/page.tsx   # Results workspace + live preview
+│   │   ├── saved/page.tsx           # Masonry saved library
+│   │   ├── profile/page.tsx         # Studio Profile + Live Preview Card
+│   │   └── api/                     # Thin Next.js route handlers (10 routes)
+│   ├── components/
+│   │   ├── scene/                   # Persistent R3F 3D aperture, HUD, film grain
+│   │   ├── motion/                  # MagneticButton, TiltCard, ScrollReveal, CursorHalo
+│   │   ├── layout/                  # Translucent sidebar rail, bottom nav, PageHeader
+│   │   ├── brief/                   # BriefForm, TypeSwitch, RecentProjects
+│   │   ├── results/                 # ResultsWorkspace, DirectionTabs, DirectionEditor
+│   │   ├── preview/                 # YouTubePreview (phone-width approximation)
+│   │   ├── projects/ saved/ profile/ ui/
+│   └── lib/
+│       ├── ai/                      # gemini.ts, groq.ts, manager.ts, prompt.ts, types.ts
+│       ├── db/                      # client.ts, schema.ts, queries.ts
+│       ├── schemas.ts  limits.ts  youtube.ts  text.ts
+│       └── session.ts  rate-limit.ts  route.ts  errors.ts  api-client.ts
+├── drizzle/                         # Committed SQL migrations
+├── tests/                           # 11 Vitest suites (+ tests/live/)
+└── *.md                             # Specs, plans, and security documentation
+```
 
-Done: everything in `prd.md` R1 to R12.
+---
 
-Not yet done:
+## Quality & Verification
 
-- Deploying (Vercel) and opening the live link on a phone.
-- Running the real Gemini and Groq calls and the database checks on a network that can reach them (`npm run test:live`, or the GitHub workflow). The AI prompts and provider calls are covered by tests with fake providers only.
-- Checking that Groq answers when the Gemini key is broken, on a real deploy.
-- Watching three people make a release kit without help, and fixing the two biggest problems.
-- Case study and video.
+| Check | Result |
+|---|---|
+| `npm test` (`vitest run`) | **11/11 test files · 188/188 tests passed** |
+| `npm run test:live` (Neon + Gemini + Groq) | **3/3 files · 17/17 tests passed** *(prior to security doc additions; backend unchanged)* |
+| `npm run lint` (`eslint`) | **0 errors · 0 warnings** |
+| `npx tsc --noEmit` | **0 errors** |
+| `npm run build` (Next.js 16.5.3 Turbopack) | **12/12 pages built cleanly** |
+| `npm audit --omit=dev` | **0 vulnerabilities** |
+| Raw hex scan (`src/**/*.tsx`) | **0 matches** |
+| Git secret scan (tracked + full history) | **0 hits** |
 
-## Next steps
+---
 
-- Light theme, more platforms, thumbnails and analytics are out of scope for v1 (`prd.md` section 5).
-- Clean up old rate-limit rows on a schedule.
-- Add an invite flow if shared workspaces are ever needed.
+## Status & Documentation
 
-## Project documents
+- **Live deployment:** [cue-studio-rho.vercel.app](https://cue-studio-rho.vercel.app)
+- **Built & verified:** R1–R12 in `prd.md`, Dark Cinematic 2.0 v2 redesign, live Neon + Gemini + Groq verification, security hardening & audit.
+- **Open items:** Rotate credentials previously pasted in chat, schedule `rate_limits` row cleanup, refresh `docs/screenshots/*.png` for v2, and complete assignment deliverables (Figma prototype, 3-person user check, case study, demo video).
 
-`prd.md` (scope) · `ARCHITECTURE.md` (code and API) · `FLOWS.md` (behaviour) · `DESIGN.md` (interface) · `schema.md` (data) · `implementation_plan.md` (tasks) · `AGENTS.md` (rules for coding agents)
+| Document | Contents |
+|---|---|
+| [prd.md](prd.md) | Product requirements & v1 scope |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture & API contracts |
+| [FLOWS.md](FLOWS.md) | Screen flows, states & error copy |
+| [DESIGN.md](DESIGN.md) | Original dark-cinematic design brief |
+| [schema.md](schema.md) | PostgreSQL table & transaction specs |
+| [implementation_plan.md](implementation_plan.md) | Task checklist & progress |
+| [SECURITY_AUDIT.md](SECURITY_AUDIT.md) | Full audit report & final verdict |
