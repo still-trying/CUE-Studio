@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="206" height="28" role="img" aria-label="TYPESCRIPT: 5.9.3 STRICT">
+  <rect x="0.5" y="0.5" width="205" height="27" rx="6" fill="#14141B" stroke="#30303A"/>
+  <path d="M106 1v26" stroke="#30303A"/>
+  <rect x="8" y="8" width="12" height="12" rx="2.2" fill="#3178C6"/>
+  <text x="14" y="16.8" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="6.8" font-weight="700" fill="#FFFFFF">TS</text>
+  <text x="26" y="17.5" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="600" letter-spacing="0.5" fill="#F4F0EA">TYPESCRIPT</text>
+  <text x="156" y="17.5" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="700" letter-spacing="0.4" fill="#6EAEEB">5.9.3 STRICT</text>
+</svg>

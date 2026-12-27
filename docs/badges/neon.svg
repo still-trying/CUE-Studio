@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="28" role="img" aria-label="NEON: POSTGRESQL">
+  <rect x="0.5" y="0.5" width="159" height="27" rx="6" fill="#14141B" stroke="#30303A"/>
+  <path d="M66 1v26" stroke="#30303A"/>
+  <ellipse cx="14" cy="10.4" rx="4.9" ry="1.9" fill="none" stroke="#8BC5A0" stroke-width="1.3"/>
+  <path d="M9.1 10.4v7.2c0 1.05 2.2 1.9 4.9 1.9s4.9-.85 4.9-1.9v-7.2" fill="none" stroke="#8BC5A0" stroke-width="1.3"/>
+  <path d="M9.1 14c0 1.05 2.2 1.9 4.9 1.9s4.9-.85 4.9-1.9" fill="none" stroke="#8BC5A0" stroke-width="1.2"/>
+  <text x="26" y="17.5" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="600" letter-spacing="0.5" fill="#F4F0EA">NEON</text>
+  <text x="113" y="17.5" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="700" letter-spacing="0.4" fill="#8BC5A0">POSTGRESQL</text>
+</svg>

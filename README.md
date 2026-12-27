@@ -6,14 +6,14 @@
 
 An interactive dark-cinematic release studio that turns a short song or film brief into an editable YouTube release kit — **three creative directions**, **live phone-width preview**, **single-section regenerate with undo**, and **automatic Gemini → Groq failover**.
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.5.3-0D0D12?style=for-the-badge&logo=nextdotjs&logoColor=F4F0EA)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.3.1-1B1B23?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3_Strict-1B1B23?style=for-the-badge&logo=typescript&logoColor=3178C6)](https://www.typescriptlang.org/)
-[![Neon](https://img.shields.io/badge/Neon-PostgreSQL-14141B?style=for-the-badge&logo=postgresql&logoColor=8BC5A0)](https://neon.tech/)
-[![Three.js](https://img.shields.io/badge/R3F_/_Three.js-0.188-14141B?style=for-the-badge&logo=threedotjs&logoColor=E9A66B)](https://threejs.org/)
-[![Tests](https://img.shields.io/badge/Tests-188%2F188_Passing-1B1B23?style=for-the-badge&logo=vitest&logoColor=8BC5A0)](#quality--verification)
-[![Security](https://img.shields.io/badge/Prod_Audit-0_Vulnerabilities-1B1B23?style=for-the-badge&logo=shield&logoColor=E9A66B)](SECURITY_AUDIT.md)
-[![License](https://img.shields.io/badge/License-MIT-30303A?style=for-the-badge)](LICENSE)
+[![Next.js](docs/badges/nextjs.svg)](https://nextjs.org/)
+[![React](docs/badges/react.svg)](https://react.dev/)
+[![TypeScript](docs/badges/typescript.svg)](https://www.typescriptlang.org/)
+[![Neon](docs/badges/neon.svg)](https://neon.tech/)
+[![Three.js](docs/badges/threejs.svg)](https://threejs.org/)
+[![Tests](docs/badges/tests.svg)](#quality--verification)
+[![Security](docs/badges/security.svg)](SECURITY_AUDIT.md)
+[![License](docs/badges/license.svg)](LICENSE)
 
 [**Live App**](https://cue-studio-rho.vercel.app) · [**Screenshots**](#screenshots) · [**Security Audit**](SECURITY_AUDIT.md) · [**AI Security**](AI_SECURITY.md) · [**Quick Start**](#quick-start) · [**API Reference**](#api-reference)
 

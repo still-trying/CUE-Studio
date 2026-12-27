@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="28" role="img" aria-label="R3F / THREE.JS: 0.188">
+  <rect x="0.5" y="0.5" width="183" height="27" rx="6" fill="#14141B" stroke="#30303A"/>
+  <path d="M128 1v26" stroke="#30303A"/>
+  <polygon points="14,8 19.6,17.8 8.4,17.8" fill="none" stroke="#E9A66B" stroke-width="1.35" stroke-linejoin="round"/>
+  <polygon points="14,11.6 16.8,16.5 11.2,16.5" fill="none" stroke="#F4B982" stroke-width="1" stroke-linejoin="round"/>
+  <text x="26" y="17.5" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="600" letter-spacing="0.5" fill="#F4F0EA">R3F / THREE.JS</text>
+  <text x="156" y="17.5" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="700" letter-spacing="0.4" fill="#E9A66B">0.188</text>
+</svg>

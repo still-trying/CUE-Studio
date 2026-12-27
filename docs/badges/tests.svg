@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="174" height="28" role="img" aria-label="TESTS: 188/188 PASS">
+  <rect x="0.5" y="0.5" width="173" height="27" rx="6" fill="#14141B" stroke="#30303A"/>
+  <path d="M72 1v26" stroke="#30303A"/>
+  <circle cx="14" cy="14" r="5.8" fill="none" stroke="#8BC5A0" stroke-width="1.35"/>
+  <path d="M11.3 14.1l1.9 1.9 3.6-3.9" fill="none" stroke="#8BC5A0" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="26" y="17.5" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="600" letter-spacing="0.5" fill="#F4F0EA">TESTS</text>
+  <text x="123" y="17.5" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="700" letter-spacing="0.4" fill="#8BC5A0">188/188 PASS</text>
+</svg>

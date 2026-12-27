@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="28" role="img" aria-label="REACT: 19.3.1">
+  <rect x="0.5" y="0.5" width="131" height="27" rx="6" fill="#14141B" stroke="#30303A"/>
+  <path d="M72 1v26" stroke="#30303A"/>
+  <circle cx="14" cy="14" r="1.4" fill="#61DAFB"/>
+  <ellipse cx="14" cy="14" rx="6.2" ry="2.3" fill="none" stroke="#61DAFB" stroke-width="1.2"/>
+  <ellipse cx="14" cy="14" rx="6.2" ry="2.3" transform="rotate(60 14 14)" fill="none" stroke="#61DAFB" stroke-width="1.2"/>
+  <ellipse cx="14" cy="14" rx="6.2" ry="2.3" transform="rotate(-60 14 14)" fill="none" stroke="#61DAFB" stroke-width="1.2"/>
+  <text x="26" y="17.5" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="600" letter-spacing="0.5" fill="#F4F0EA">REACT</text>
+  <text x="102" y="17.5" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="700" letter-spacing="0.4" fill="#61DAFB">19.3.1</text>
+</svg>
