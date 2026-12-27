@@ -8,14 +8,14 @@ An interactive dark-cinematic release studio that turns a short song or film bri
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.5.3-0D0D12?style=for-the-badge&logo=nextdotjs&logoColor=F4F0EA)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19.3.1-1B1B23?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x_Strict-1B1B23?style=for-the-badge&logo=typescript&logoColor=3178C6)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3_Strict-1B1B23?style=for-the-badge&logo=typescript&logoColor=3178C6)](https://www.typescriptlang.org/)
 [![Neon](https://img.shields.io/badge/Neon-PostgreSQL-14141B?style=for-the-badge&logo=postgresql&logoColor=8BC5A0)](https://neon.tech/)
 [![Three.js](https://img.shields.io/badge/R3F_/_Three.js-0.188-14141B?style=for-the-badge&logo=threedotjs&logoColor=E9A66B)](https://threejs.org/)
 [![Tests](https://img.shields.io/badge/Tests-188%2F188_Passing-1B1B23?style=for-the-badge&logo=vitest&logoColor=8BC5A0)](#quality--verification)
 [![Security](https://img.shields.io/badge/Prod_Audit-0_Vulnerabilities-1B1B23?style=for-the-badge&logo=shield&logoColor=E9A66B)](SECURITY_AUDIT.md)
 [![License](https://img.shields.io/badge/License-MIT-30303A?style=for-the-badge)](LICENSE)
 
-[**Live App**](https://cue-studio-rho.vercel.app) · [**Security Audit**](SECURITY_AUDIT.md) · [**AI Security**](AI_SECURITY.md) · [**Quick Start**](#quick-start) · [**API Reference**](#api-reference)
+[**Live App**](https://cue-studio-rho.vercel.app) · [**Screenshots**](#screenshots) · [**Security Audit**](SECURITY_AUDIT.md) · [**AI Security**](AI_SECURITY.md) · [**Quick Start**](#quick-start) · [**API Reference**](#api-reference)
 
 </div>
 
@@ -25,7 +25,7 @@ An interactive dark-cinematic release studio that turns a short song or film bri
 
 Every song or short film release needs YouTube titles, a description, and hashtags. Writing them from scratch each time is repetitive, and studio links, tone, and regular tags get re-entered by hand.
 
-**CUE Studio** removes that friction inside a quiet, dark-cinematic workspace with a persistent full-viewport 3D kinetic aperture backdrop — **no accounts, no sign-up walls, and no publishing integrations**. Your data lives in a private workspace scoped by a signed `HttpOnly` cookie.
+**CUE Studio** removes that friction inside a dark-cinematic workspace with a persistent full-viewport 3D kinetic aperture backdrop (`PersistentStudioProvider` + `.studio-grain`) — **no accounts, no sign-up walls, and no publishing integrations**. Your data lives in a private workspace scoped by a signed `HttpOnly` cookie.
 
 ### Three Creative Directions
 
@@ -39,12 +39,12 @@ Every song or short film release needs YouTube titles, a description, and hashta
 
 | Area | Capability |
 |---|---|
-| **Create (`/`)** | Music / Film switch keeping shared fields, draft saved in browser `localStorage`, example brief loader, full-bleed interactive 3D aperture backdrop with click-to-shift pose |
-| **Results (`/projects/[id]`)** | Tabbed directions with animated amber cue line, inline editing with truthful autosave (offline queue + retry), single-section regenerate without clobbering other edits, Undo (up to 10 revisions), `Copy` & `Copy all` |
-| **Preview** | Phone-width YouTube-style approximation (`TiltCard`), live 2-line title clamp warning (grapheme-safe for Hindi & emoji), expandable description with studio links & merged hashtags |
-| **Projects (`/projects`)** | Full-width responsive studio grid (`max-w-6xl`), search (escaped `ilike`), filter by type/status, status toggle (`Draft`/`Ready`), delete confirmation |
+| **Create (`/`)** | Music / Film switch keeping shared fields, draft saved in browser `localStorage`, example brief loader, glass brief console beside an open full-bleed 3D aperture stage with floating HUD (`CreateHud.tsx`) |
+| **Results (`/projects/[id]`)** | Tabbed directions with animated amber cue line, inline editing with truthful autosave (`AutosaveQueue` + offline retry), status toggle (`Mark as ready` / `Back to draft`), single-section regenerate without clobbering other edits, Undo (up to 10 revisions), `Copy` & `Copy all` |
+| **Preview** | Phone-width YouTube-style approximation (`TiltCard`), live 2-line title clamp warning (DOM overflow check via `ResizeObserver`), expandable description with studio links & merged hashtags |
+| **Projects (`/projects`)** | Full-width responsive studio grid (`max-w-6xl`), search (escaped `ilike`), filter by type/status, status badge (`Draft`/`Ready`), delete confirmation |
 | **Saved (`/saved`)** | Full-width masonry library (`columns-1/2/3`), filter by type, copy/remove — **items survive project deletion** (`ON DELETE SET NULL`) |
-| **Studio Profile (`/profile`)** | 2-column split with a **Live Studio Preview Card** updating in real time; HTTPS-only links, default language/tone, regular hashtags prepended to every copy |
+| **Studio Profile (`/profile`)** | 2-column split with a **Live Studio Preview Card** updating in real time (showing `Saved`/`Unsaved` state); HTTPS-only links, default language/tone, regular hashtags prepended to every copy |
 
 ---
 
@@ -55,25 +55,29 @@ flowchart LR
   subgraph Client["Browser · Next.js 16 + React 19"]
     UI["Pages & Specular Glass UI<br/>(Create · Projects · Saved · Profile)"]
     R3F["Persistent 3D Backdrop<br/>(R3F · Drei · Three.js · Grain)"]
-    AC["api-client.ts<br/>(In-flight session dedup + autosave)"]
+    AC["api-client.ts + autosave.ts<br/>(In-flight session dedup + queue)"]
     UI --- R3F
     UI --> AC
   end
 
-  subgraph Edge["Security & Route Boundary"]
+  subgraph Edge["Security & Validation Controls"]
     HDR["Security Headers<br/>(CSP · HSTS · X-Frame DENY · nosniff)"]
-    CSRF["assertSameOrigin + Content-Type<br/>+ Streaming Body Byte Cap"]
+    CSRF["assertSameOrigin + Content-Type*<br/>+ Streaming Byte Cap"]
     AUTH["Signed cue_ws Cookie<br/>(HMAC-SHA256 · timingSafeEqual)"]
     RL["Atomic Rate Limiter<br/>(Per-IP · Global · Session mint)"]
     ZOD["Zod v4 Validation<br/>(Strict Trust Boundary)"]
-    HDR --> CSRF --> AUTH --> RL --> ZOD
+    HDR --> CSRF
+    CSRF --> AUTH
+    CSRF --> RL
+    AUTH --> ZOD
+    RL --> ZOD
   end
 
   subgraph Server["Serverless Data & AI Layer"]
     DB[("Neon PostgreSQL<br/>Drizzle ORM · TLS Pool")]
-    MGR["AI Fallback Manager<br/>(20s Timeout · Output Caps)"]
-    GEM["Google Gemini<br/>(Primary · gemini-3.1-flash-lite)"]
-    GRQ["Groq<br/>(Fallback · openai/gpt-oss-20b)"]
+    MGR["AI Fallback Manager<br/>(20s Timeout · Schema Validation)"]
+    GEM["Google Gemini<br/>(Primary · 2500 tok cap · 1 attempt)"]
+    GRQ["Groq<br/>(Fallback · 2500 tok cap · 0 retries)"]
     MGR -->|"1st try"| GEM
     MGR -->|"eligible failure"| GRQ
   end
@@ -97,6 +101,8 @@ flowchart LR
   class MGR,GEM ai
   class GRQ fallback
 ```
+
+> \*Route checks apply per endpoint: `GET` routes skip `CSRF` and `RL`; `POST /api/session` skips `AUTH` and `ZOD`; AI routes check ownership (`AUTH` + DB) **before** incrementing `RL` (`regenerate` also validates `{ section }` via `ZOD` first). `Content-Type: application/json` is checked whenever the header is present, and `assertSameOrigin` allows non-browser callers omitting both `Origin` and `Sec-Fetch-Site`.
 
 ---
 
@@ -128,7 +134,7 @@ sequenceDiagram
       G-->>R: Valid 3 directions
     else rate_limit / unavailable / timeout / auth / invalid_output
       G--xR: Classified eligible error
-      R->>Q: Same prompt · strict schema · 20s timeout · 2500 tok cap
+      R->>Q: Same prompt · strict schema · 20s timeout · 2500 tok cap · 0 retries
       alt Groq succeeds & Zod passes
         Q-->>R: Valid 3 directions
       else Both fail
@@ -137,29 +143,29 @@ sequenceDiagram
       end
     else bad_request (400/422 non-auth)
       G--xR: Client/schema bug — do NOT retry
-      R-->>U: 503 AI_UNAVAILABLE
+      R-->>U: 500 INTERNAL (previous results untouched)
     end
-    R->>D: Transaction: insert generation + 3 directions
+    R->>D: Transaction: insert generation + 3 directions + touch project
     R-->>U: 200 OK { generationId }
   end
 ```
 
-### Fallback Classification Matrix
+### Fallback Classification Matrix (`src/lib/ai/types.ts`)
 
 | Error Kind | Trigger | Falls back to Groq? |
 |---|---|---|
 | `rate_limit` | HTTP `429` | **Yes** |
-| `unavailable` | HTTP `5xx` or network/connection error | **Yes** |
-| `timeout` | `20s` abort timeout | **Yes** |
+| `unavailable` | HTTP `5xx`, `404`, or network/connection error | **Yes** |
+| `timeout` | `20s` abort timeout, or HTTP `408`/`504` | **Yes** |
 | `auth` | HTTP `401`/`403`, or Gemini `400` (`API_KEY_INVALID`, `API_KEY_EXPIRED`, `API_KEY_SERVICE_BLOCKED`) | **Yes** |
 | `invalid_output` | Empty text, malformed JSON, or Zod validation failure | **Yes** |
-| `bad_request` | Genuine HTTP `400`/`422` schema or request error | **No** |
+| `bad_request` | Genuine HTTP `400`/`422` schema or request error | **No** (throws `500 INTERNAL`) |
 
 ---
 
 ## Single-Section Regenerate & Undo
 
-Regenerating `titles`, `description`, or `hashtags` acquires a row lock (`SELECT ... FOR UPDATE`), pushes the previous value onto `section_revisions` (pruned to newest 10), and updates **only** that column — edits to other sections stay intact even if made while AI is running.
+Regenerating `titles`, `description`, or `hashtags` acquires a row lock (`SELECT ... FOR UPDATE`), pushes the previous value onto `section_revisions` (pruned to newest 10), and updates **only that section's column(s)** (for `titles`, both `titles` and `selected_title` reset to `0`) — edits to other sections stay intact even if made while AI is running.
 
 ```mermaid
 stateDiagram-v2
@@ -170,10 +176,10 @@ stateDiagram-v2
   RetryQueued --> Autosaving: Retry or reconnect
 
   Editing --> Regenerating: Regenerate one section
-  Regenerating --> RevisionSaved: AI valid -> tx lock, insert revision, update 1 column
-  Regenerating --> Editing: AI fails -> nothing overwritten
+  Regenerating --> RevisionSaved: AI valid → tx lock, insert revision, update section column(s)
+  Regenerating --> Editing: AI fails → nothing overwritten
 
-  RevisionSaved --> Editing: Undo -> tx lock, restore previous, delete revision
+  RevisionSaved --> Editing: Undo → tx lock, restore previous, delete revision
 ```
 
 ---
@@ -210,6 +216,7 @@ erDiagram
     text title
     jsonb brief
     enum status "draft | ready"
+    timestamptz created_at
     timestamptz updated_at
   }
   GENERATIONS {
@@ -246,13 +253,13 @@ erDiagram
     timestamptz created_at
   }
   RATE_LIMITS {
-    text key PK "hashed IP | session:<hash> | global"
+    text key PK "hashed IP, session key, or global"
     timestamptz window_start PK
     int count
   }
 ```
 
-> `generations`, `directions`, and `section_revisions` have no `workspace_id` column — they are always accessed via inner joins back to `projects.workspace_id`, and stale-generation mutations are rejected.
+> Key constraints & indexes: `projects_workspace_updated_idx`, `generations_project_created_idx`, and unique `directions_generation_kind_uq`. `generations`, `directions`, and `section_revisions` have no `workspace_id` column — they are always reached via inner joins to `projects.workspace_id`, and stale-generation mutations are rejected.
 
 ---
 
@@ -260,15 +267,15 @@ erDiagram
 
 | Layer | Technology | Version | Purpose |
 |---|---|---|---|
-| **Framework** | Next.js (App Router, Turbopack) | `16.5.3` | SSR/PPR pages + serverless API route handlers |
+| **Framework** | Next.js (App Router, Turbopack) | `16.5.3` | Cache Components / partial prefetching + serverless API route handlers |
 | **UI Runtime** | React | `19.3.1` | Server & client components |
-| **Language** | TypeScript (`strict: true`) | `5.x` | End-to-end strict typing, zero `any` |
-| **Styling** | Tailwind CSS + shadcn/ui + Base UI | `4.3.3` | Dark Cinematic 2.0 tokens, specular glass surfaces |
+| **Language** | TypeScript (`strict: true`) | `5.9.3` | End-to-end strict typing, zero `any` |
+| **Styling** | Tailwind CSS / shadcn / Base UI | `4.3.3` / `4.24.1` / `1.10.0` | Dark Cinematic 2.0 tokens, specular glass surfaces |
 | **Typography** | Instrument Serif · Plus Jakarta Sans · JetBrains Mono · Noto Sans Devanagari | `next/font` | Editorial display, crisp UI, mono telemetry, Hindi glyphs |
-| **3D & Motion** | Three.js · React Three Fiber · Drei · Framer Motion · GSAP | `0.188` / `9.8` / `10.7` / `15` / `3.15` | Full-viewport kinetic aperture sculpture, `layoutId` cues, magnetic CTAs, `TiltCard`, scroll reveals |
-| **Database** | Neon PostgreSQL (`@neondatabase/serverless`) + Drizzle ORM | `1.2.2` / `0.45.4` | Serverless pool with transactions & parameterized SQL |
+| **3D & Motion** | Three.js · R3F · Drei · Framer Motion · GSAP | `0.188.0` / `9.8.2` / `10.7.9` / `15.0.3` / `3.15.1` | Persistent kinetic aperture sculpture, `layoutId` cues, magnetic CTAs, `TiltCard`, scroll reveals |
+| **Database** | Neon PostgreSQL (`@neondatabase/serverless`) + Drizzle ORM | `1.2.2` / `0.45.4` | Serverless TLS pool (`max: 10`, timeouts, `pool.on("error")`) + transactions |
 | **Validation** | Zod | `4.6.7` | Single source of types & runtime schemas |
-| **AI Providers** | `@google/genai` (Gemini) · `groq-sdk` (Groq) | `3.12` / `1.6` | Primary + fallback structured JSON generation |
+| **AI Providers** | `@google/genai` (Gemini) · `groq-sdk` (Groq) | `3.12.0` / `1.6.0` | Primary + fallback structured JSON generation |
 | **Testing** | Vitest + PGlite | `5.1.2` / `0.6.4` | Real in-process PostgreSQL testing without network |
 
 ---
@@ -285,7 +292,7 @@ All responses return `Cache-Control: private, no-store` and `Vary: Cookie`. Erro
 | `GET`, `PATCH`, `DELETE` | `/api/projects/[id]` | Read / update brief or status / delete | Workspace cookie · UUID · `404` on foreign |
 | `POST` | `/api/projects/[id]/generate` | Generate 3 directions (Gemini → Groq) | Ownership first · `10`/10m/IP · `200`/day global |
 | `PATCH` | `/api/directions/[id]` | Autosave edits to current generation | Latest-gen ownership · Zod |
-| `POST` | `/api/directions/[id]/regenerate` | Regenerate one section (`{ section }`) | Latest-gen ownership · `10`/10m/IP · `200`/day |
+| `POST` | `/api/directions/[id]/regenerate` | Regenerate one section (`{ section }`) | Latest-gen ownership · ZOD · `10`/10m/IP · `200`/day |
 | `POST` | `/api/directions/[id]/undo` | Restore newest revision for `{ section }` | Latest-gen ownership · tx `FOR UPDATE` |
 | `GET`, `POST` | `/api/saved` | List (bounded `limit<=100`) / save copy | Workspace cookie · `<`/`>` banned |
 | `DELETE` | `/api/saved/[id]` | Remove saved item | Workspace cookie · `404` on foreign |
@@ -295,8 +302,8 @@ All responses return `Cache-Control: private, no-store` and `Vary: Cookie`. Erro
 | `VALIDATION` | `400` | Invalid input, missing session, wrong `Content-Type`, cross-site request, or oversized body |
 | `NOT_FOUND` | `404` | Missing record, invalid UUID, stale generation, or another workspace's ID |
 | `RATE_LIMITED` | `429` | Quota exceeded (`Retry-After: 600` included) |
-| `AI_UNAVAILABLE` | `503` | Both providers failed (or non-fallback `bad_request`); prior results preserved |
-| `INTERNAL` | `500` | Masked unexpected failure (no stack trace or secret exposure) |
+| `AI_UNAVAILABLE` | `503` | Both providers failed; prior results preserved |
+| `INTERNAL` | `500` | Non-fallback `bad_request` or masked unexpected failure (no stack trace or secret exposure) |
 
 ---
 
@@ -304,13 +311,15 @@ All responses return `Cache-Control: private, no-store` and `Vary: Cookie`. Erro
 
 | Limit | Value |
 |---|---:|
-| Project title | `1–100` graphemes |
-| Synopsis / theme | `20–1000` graphemes |
-| Generated YouTube title | `100` graphemes max (no `<` or `>`) |
-| Final composed description (with links) | `5000` graphemes max (no `<` or `>`) |
-| Hashtags per direction / final merged | `5–12` / `15` max (studio tags kept first) |
-| Request body cap (streaming UTF-8 bytes) | `64 KB` |
-| AI output token cap | `2500` tokens (`1200` section constant defined) |
+| Project title | `1–100` Unicode code points |
+| Synopsis / theme | `20–1000` Unicode code points |
+| Generated YouTube title | `100` Unicode code points max (no `<` or `>`) |
+| Description body / final with links | `3500` / `5000` Unicode code points max (no `<` or `>`) |
+| Optional brief fields / language / search | `200` / `50` / `100` code points |
+| Studio profile (name / tone / links / label / url / tags) | `100` / `200` / `6` / `40` / `200` / `8` |
+| Hashtags per direction / per tag / final merged | `5–12` / `100` chars / `15` max (studio tags first) |
+| Request body cap (streaming UTF-8 bytes) | `64,000` bytes (~62.5 KiB) |
+| AI timeout / route `maxDuration` / output cap | `20s` / `60s` / `2500` tokens (`1200` section constant currently unused) |
 | List pagination cap (`projects`, `saved`) | Default `50`, max `100` |
 | Undo history kept per `(direction, section)` | `10` revisions |
 | Rate limits | `10` AI req / 10m / IP · `200` AI req / UTC day · `20` new sessions / 10m / IP |
@@ -324,11 +333,11 @@ CUE Studio completed a full production security audit (**Verdict: `CONDITIONALLY
 | Control | Implementation |
 |---|---|
 | **Workspace Isolation** | Signed `cue_ws` (`HMAC-SHA256`, `timingSafeEqual`, `HttpOnly`, `Secure`, `SameSite=Lax`), duplicate-cookie rejection, `COOKIE_SECRET_PREVIOUS` rotation |
-| **CSRF & Transport** | `assertSameOrigin` (`Sec-Fetch-Site` + `Origin`), `Content-Type: application/json`, streaming byte-length cap, `Cache-Control: private, no-store` |
+| **CSRF & Transport** | `assertSameOrigin` (`Sec-Fetch-Site` + `Origin`), `Content-Type: application/json` (when header sent), streaming byte-length cap, `Cache-Control: private, no-store` |
 | **HTTP Headers (`next.config.ts`)** | `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `poweredByHeader: false` |
 | **AI Defense** | Server-only keys, delimited `BRIEF`/`STUDIO`/`CURRENT` blocks, control/zero-width/bidi stripping, `brief.language` inside data block, Zod re-validation, plain-text JSX rendering only |
-| **Database Hardening** | Parameterized Drizzle SQL, TLS check (`sslmode=disable` blocked in prod), pool timeouts + error listener, `ON DELETE SET NULL` retention on `saved_items` |
-| **Dependency Audit** | `npm audit --omit=dev`: **0 vulnerabilities** (`4` moderate dev-only via `drizzle-kit` → `esbuild@0.18.20`) |
+| **Database Hardening** | Parameterized Drizzle SQL, production `sslmode=disable` rejection, pool timeouts + error listener, `ON DELETE SET NULL` retention on `saved_items` |
+| **Dependency Audit** | `npm audit --omit=dev`: **0 vulnerabilities** (`4` moderate dev-only via `drizzle-kit` → `@esbuild-kit/core-utils` → `esbuild@0.18.20`) |
 
 **Security Documentation:** [SECURITY_AUDIT.md](SECURITY_AUDIT.md) · [SECURITY.md](SECURITY.md) · [AI_SECURITY.md](AI_SECURITY.md) · [SECURITY_CONFIGURATION.md](SECURITY_CONFIGURATION.md) · [PRODUCTION_SECURITY_CHECKLIST.md](PRODUCTION_SECURITY_CHECKLIST.md)
 
@@ -336,7 +345,7 @@ CUE Studio completed a full production security audit (**Verdict: `CONDITIONALLY
 
 ## Quick Start
 
-Requires **Node.js 22+** (tested on Node 26) and a **Neon PostgreSQL** database.
+Requires **Node.js 22+** (tested on Node `v26.13.1`) and a **Neon PostgreSQL** database.
 
 ```bash
 git clone https://github.com/still-trying/CUE-Studio.git
@@ -353,8 +362,8 @@ npm run dev                  # open http://localhost:3000
 |---|---|---|
 | `DATABASE_URL` | Yes | Neon PostgreSQL connection string (`sslmode=require`) |
 | `COOKIE_SECRET` | Yes | `>= 32` random chars signing `cue_ws` |
-| `COOKIE_SECRET_PREVIOUS` | No | Zero-downtime rotation key (verify-only) |
-| `IP_HASH_SECRET` | No | Dedicated HMAC key for rate-limit IP hashing |
+| `COOKIE_SECRET_PREVIOUS` | No | Zero-downtime rotation key, `>= 32` chars, verify-only *(not in `.env.example`)* |
+| `IP_HASH_SECRET` | No | Dedicated HMAC key for rate-limit IP hashing, `>= 32` chars, falls back to `COOKIE_SECRET` *(not in `.env.example`)* |
 | `APP_GEMINI_API_KEY` | Yes | Google Gemini API key (server-side only) |
 | `GEMINI_MODEL` | No | Defaults to `gemini-3.1-flash-lite` |
 | `GROQ_API_KEY` | Yes | Groq API key (server-side fallback) |
@@ -376,15 +385,19 @@ npm run dev                  # open http://localhost:3000
 
 ## Screenshots
 
-> Note: Existing screenshots in `docs/screenshots/` capture the earlier v1 dark interface with placeholder test data. The current `main` branch ships **Dark Cinematic 2.0 v2** (full-bleed persistent 3D aperture sculpture, Instrument Serif display typography, specular glass surfaces, full-width grids, and live Studio Profile preview).
+Live captures of **Dark Cinematic 2.0 v2** running against Neon PostgreSQL and Google Gemini:
 
-| Create (Desktop) | Results (Desktop) |
+| Create (Desktop) | Results & Live Preview (Desktop) |
 |---|---|
 | ![Create](docs/screenshots/create-desktop.png) | ![Results](docs/screenshots/results-desktop.png) |
 
-| Results (360 px) | Preview (360 px) |
+| Projects (Desktop) | Saved (Desktop) |
 |---|---|
-| ![Results, 360 px](docs/screenshots/results-mobile.png) | ![Preview, 360 px](docs/screenshots/preview-mobile.png) |
+| ![Projects](docs/screenshots/projects-desktop.png) | ![Saved](docs/screenshots/saved-desktop.png) |
+
+| Studio Profile + Live Preview (Desktop) | Create (360 px Mobile) |
+|---|---|
+| ![Studio Profile](docs/screenshots/profile-desktop.png) | ![Create Mobile](docs/screenshots/create-mobile.png) |
 
 ---
 
@@ -401,7 +414,7 @@ CUE-Studio/
 │   │   ├── profile/page.tsx         # Studio Profile + Live Preview Card
 │   │   └── api/                     # Thin Next.js route handlers (10 routes)
 │   ├── components/
-│   │   ├── scene/                   # Persistent R3F 3D aperture, HUD, film grain
+│   │   ├── scene/                   # PersistentStudioProvider, StudioSculptureCanvas, CreateHud, AmbientBackdrop
 │   │   ├── motion/                  # MagneticButton, TiltCard, ScrollReveal, CursorHalo
 │   │   ├── layout/                  # Translucent sidebar rail, bottom nav, PageHeader
 │   │   ├── brief/                   # BriefForm, TypeSwitch, RecentProjects
@@ -411,9 +424,11 @@ CUE-Studio/
 │   └── lib/
 │       ├── ai/                      # gemini.ts, groq.ts, manager.ts, prompt.ts, types.ts
 │       ├── db/                      # client.ts, schema.ts, queries.ts
+│       ├── generation.ts  autosave.ts  clipboard.ts
 │       ├── schemas.ts  limits.ts  youtube.ts  text.ts
 │       └── session.ts  rate-limit.ts  route.ts  errors.ts  api-client.ts
 ├── drizzle/                         # Committed SQL migrations
+├── docs/screenshots/                # Live Dark Cinematic 2.0 v2 captures
 ├── tests/                           # 11 Vitest suites (+ tests/live/)
 └── *.md                             # Specs, plans, and security documentation
 ```
@@ -425,7 +440,7 @@ CUE-Studio/
 | Check | Result |
 |---|---|
 | `npm test` (`vitest run`) | **11/11 test files · 188/188 tests passed** |
-| `npm run test:live` (Neon + Gemini + Groq) | **3/3 files · 17/17 tests passed** *(prior to security doc additions; backend unchanged)* |
+| `npm run test:live` (Neon + Gemini + Groq) | **3/3 files · 17/17 tests passed** |
 | `npm run lint` (`eslint`) | **0 errors · 0 warnings** |
 | `npx tsc --noEmit` | **0 errors** |
 | `npm run build` (Next.js 16.5.3 Turbopack) | **12/12 pages built cleanly** |
@@ -439,7 +454,7 @@ CUE-Studio/
 
 - **Live deployment:** [cue-studio-rho.vercel.app](https://cue-studio-rho.vercel.app)
 - **Built & verified:** R1–R12 in `prd.md`, Dark Cinematic 2.0 v2 redesign, live Neon + Gemini + Groq verification, security hardening & audit.
-- **Open items:** Rotate credentials previously pasted in chat, schedule `rate_limits` row cleanup, refresh `docs/screenshots/*.png` for v2, and complete assignment deliverables (Figma prototype, 3-person user check, case study, demo video).
+- **Open items:** Rotate credentials previously pasted in chat, schedule `rate_limits` row cleanup, and complete assignment deliverables (Figma prototype, 3-person user check, case study, demo video).
 
 | Document | Contents |
 |---|---|
