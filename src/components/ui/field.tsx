@@ -13,13 +13,13 @@ interface FieldProps {
   children: ReactNode;
 }
 
-/** Label above, hint below, error with an icon, optional character count. */
+/** Label above, hint below, error with an icon, optional monospace counter. */
 export function Field({ id, label, hint, error, count, required, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="text-sm font-medium text-foreground">
         {label}
-        {required ? <span className="text-muted-foreground"> (required)</span> : null}
+        {required ? <span className="font-normal text-muted-foreground"> (required)</span> : null}
       </label>
       {children}
       <div className="flex items-start justify-between gap-3 text-xs">
@@ -38,7 +38,10 @@ export function Field({ id, label, hint, error, count, required, children }: Fie
         </div>
         {count ? (
           <p
-            className={cn("shrink-0 tabular-nums text-muted-foreground", count.value > count.max && "text-danger")}
+            className={cn(
+              "shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground",
+              count.value > count.max && "text-danger",
+            )}
           >
             {count.value} / {count.max}
           </p>
@@ -55,7 +58,7 @@ export function describedBy(id: string, hasHint: boolean, hasError: boolean) {
 }
 
 const control =
-  "w-full rounded-md border border-border-strong/70 bg-bg-secondary px-3 text-base text-foreground placeholder:text-muted-foreground transition-[background-color,border-color] duration-150 ease-out hover:border-border-strong focus-visible:border-primary focus-visible:bg-surface-2 aria-invalid:border-danger";
+  "studio-input w-full rounded-md px-3 text-base text-foreground placeholder:text-muted-foreground/75 transition-[background-color,border-color] duration-150 ease-out aria-invalid:border-danger";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(control, "h-11", className)} {...props} />;

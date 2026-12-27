@@ -1,98 +1,61 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-export interface StudioSculptureCanvasProps {
-  expanded: boolean;
-  onToggle: () => void;
-  reducedMotion: boolean;
-  onContextLost: () => void;
+interface Palette {
+  bg: string;
+  surface: string;
+  surface2: string;
+  border: string;
+  borderStrong: string;
+  accent: string;
+  accentGlow: string;
+  text: string;
 }
 
-interface StudioPalette {
-  bg: THREE.Color;
-  surface: THREE.Color;
-  surfaceElevated: THREE.Color;
-  border: THREE.Color;
-  borderStrong: THREE.Color;
-  accent: THREE.Color;
-  accentGlow: THREE.Color;
-  ivory: THREE.Color;
-}
+const FALLBACK_PALETTE: Palette = {
+  bg: "rgb(13, 13, 18)",
+  surface: "rgb(27, 27, 35)",
+  surface2: "rgb(36, 36, 46)",
+  border: "rgb(48, 48, 58)",
+  borderStrong: "rgb(107, 107, 122)",
+  accent: "rgb(233, 166, 107)",
+  accentGlow: "rgb(244, 185, 130)",
+  text: "rgb(244, 240, 234)",
+};
 
-function readCssColor(
-  styles: CSSStyleDeclaration | null,
-  varName: string,
-  fallback: string,
-): THREE.Color {
-  const raw = styles?.getPropertyValue(varName).trim();
-  const color = new THREE.Color();
-  if (raw) {
-    try {
-      color.set(raw);
-      return color;
-    } catch {
-      // Fall back to safe RGB string below.
-    }
-  }
-  color.set(fallback);
-  return color;
-}
-
-function readStudioPalette(): StudioPalette {
-  const styles =
-    typeof window !== "undefined"
-      ? window.getComputedStyle(document.documentElement)
-      : null;
-
+function readCssPalette(): Palette {
+  if (typeof window === "undefined") return FALLBACK_PALETTE;
+  const s = getComputedStyle(document.documentElement);
+  const pick = (name: string, fb: string) => s.getPropertyValue(name).trim() || fb;
   return {
-    bg: readCssColor(styles, "--bg", "rgb(13, 13, 18)"),
-    surface: readCssColor(styles, "--surface", "rgb(27, 27, 35)"),
-    surfaceElevated: readCssColor(styles, "--surface-2", "rgb(36, 36, 46)"),
-    border: readCssColor(styles, "--border", "rgb(48, 48, 58)"),
-    borderStrong: readCssColor(styles, "--border-strong", "rgb(107, 107, 122)"),
-    accent: readCssColor(styles, "--accent-color", "rgb(233, 166, 107)"),
-    accentGlow: readCssColor(styles, "--accent-glow", "rgb(244, 185, 130)"),
-    ivory: readCssColor(styles, "--text", "rgb(244, 240, 234)"),
+    bg: pick("--bg", FALLBACK_PALETTE.bg),
+    surface: pick("--surface", FALLBACK_PALETTE.surface),
+    surface2: pick("--surface-2", FALLBACK_PALETTE.surface2),
+    border: pick("--border", FALLBACK_PALETTE.border),
+    borderStrong: pick("--border-strong", FALLBACK_PALETTE.borderStrong),
+    accent: pick("--accent-color", FALLBACK_PALETTE.accent),
+    accentGlow: pick("--accent-glow", FALLBACK_PALETTE.accentGlow),
+    text: pick("--text", FALLBACK_PALETTE.text),
   };
 }
 
-/** Deterministic PRNG so particle layouts are pure and repeatable without Math.random in render. */
-function createSeededRandom(seed: number): () => number {
-  let state = seed >>> 0;
+/** Deterministic PRNG so particles are identical across renders. */
+function mulberry32(seed: number) {
+  let a = seed;
   return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-function createIrisBladeGeometry(): THREE.ExtrudeGeometry {
-  const shape = new THREE.Shape();
-  shape.moveTo(0, -0.055);
-  shape.quadraticCurveTo(0.24, -0.075, 0.46, 0.025);
-  shape.quadraticCurveTo(0.49, 0.095, 0.38, 0.145);
-  shape.quadraticCurveTo(0.18, 0.11, -0.015, 0.03);
-  shape.closePath();
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.024,
-    bevelEnabled: true,
-    bevelThickness: 0.008,
-    bevelSize: 0.007,
-    bevelSegments: 2,
-    curveSegments: 14,
-  });
-  geo.translate(0, 0, -0.012);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-function createSoftParticleTexture(): THREE.CanvasTexture | null {
+function createDustTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const size = 64;
   const canvas = document.createElement("canvas");
@@ -100,659 +63,492 @@ function createSoftParticleTexture(): THREE.CanvasTexture | null {
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-
-  const half = size / 2;
-  const gradient = ctx.createRadialGradient(half, half, 0, half, half, half);
-  gradient.addColorStop(0, "rgba(255, 255, 255, 1)");
-  gradient.addColorStop(0.28, "rgba(255, 255, 255, 0.58)");
-  gradient.addColorStop(0.65, "rgba(255, 255, 255, 0.12)");
-  gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = gradient;
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.28, "rgba(255,255,255,0.45)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.needsUpdate = true;
-  return texture;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
 }
 
-const BLADE_COUNT = 6;
-const PARTICLE_COUNT = 140;
-const NOTCH_ANGLES = [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2] as const;
+/** Beveled cinema iris blade geometry. */
+function createApertureBladeGeometry(): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.08, -0.06);
+  shape.lineTo(0.88, -0.22);
+  shape.quadraticCurveTo(1.06, -0.02, 0.92, 0.24);
+  shape.lineTo(0.02, 0.16);
+  shape.closePath();
 
-interface DustFieldProps {
-  color: THREE.Color;
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.032,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.012,
+    bevelSegments: 2,
+    curveSegments: 12,
+  });
+  geo.center();
+  return geo;
+}
+
+/** Continuous acoustic harmonic ribbon threading through the sculpture. */
+function createWaveRibbonGeometry(): THREE.TubeGeometry {
+  const points: THREE.Vector3[] = [];
+  const count = 96;
+  for (let i = 0; i <= count; i++) {
+    const t = (i / count) * Math.PI * 2;
+    const r = 1.48 + Math.sin(t * 3) * 0.14;
+    const y = Math.sin(t * 6) * 0.16;
+    const x = Math.cos(t) * r;
+    const z = Math.sin(t) * r;
+    points.push(new THREE.Vector3(x, y, z));
+  }
+  const curve = new THREE.CatmullRomCurve3(points, true);
+  return new THREE.TubeGeometry(curve, 144, 0.014, 10, true);
+}
+
+const BLADE_COUNT = 10;
+const PARTICLE_COUNT = 220;
+
+interface SceneRigProps {
+  palette: Palette;
+  isCreateRoute: boolean;
+  expanded: boolean;
   reducedMotion: boolean;
+  onToggle: () => void;
 }
 
-function DustField({ color, reducedMotion }: DustFieldProps) {
-  const pointsRef = useRef<THREE.Points>(null);
+function KineticStudioSculpture({
+  palette,
+  isCreateRoute,
+  expanded,
+  reducedMotion,
+  onToggle,
+}: SceneRigProps) {
+  const { size, invalidate } = useThree();
+  const rootRef = useRef<THREE.Group>(null);
+  const ringARef = useRef<THREE.Mesh>(null);
+  const ringBRef = useRef<THREE.Mesh>(null);
+  const ringCRef = useRef<THREE.Mesh>(null);
+  const waveRef = useRef<THREE.Mesh>(null);
+  const irisRef = useRef<THREE.Group>(null);
+  const lensRef = useRef<THREE.Mesh>(null);
+  const particlesRef = useRef<THREE.Points>(null);
+  const cursorLightRef = useRef<THREE.PointLight>(null);
 
-  const { geometry, basePositions, phases, texture } = useMemo(() => {
-    const rand = createSeededRandom(202612);
-    const positions = new Float32Array(PARTICLE_COUNT * 3);
-    const base = new Float32Array(PARTICLE_COUNT * 3);
-    const phaseArr = new Float32Array(PARTICLE_COUNT);
+  const bladeRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const scrollRef = useRef(0);
+  const spinImpulseRef = useRef(0);
+  const morphRef = useRef(0);
+  const elapsedRef = useRef(0);
+  const prevExpandedRef = useRef(expanded);
 
+  const colors = useMemo(
+    () => ({
+      bg: new THREE.Color(palette.bg),
+      surface: new THREE.Color(palette.surface),
+      surface2: new THREE.Color(palette.surface2),
+      border: new THREE.Color(palette.border),
+      borderStrong: new THREE.Color(palette.borderStrong),
+      accent: new THREE.Color(palette.accent),
+      accentGlow: new THREE.Color(palette.accentGlow),
+      text: new THREE.Color(palette.text),
+    }),
+    [palette],
+  );
+
+  const bladeGeo = useMemo(() => createApertureBladeGeometry(), []);
+  const waveGeo = useMemo(() => createWaveRibbonGeometry(), []);
+  const dustTex = useMemo(() => createDustTexture(), []);
+
+  const dustGeo = useMemo(() => {
+    const rand = mulberry32(4219);
+    const pos = new Float32Array(PARTICLE_COUNT * 3);
     for (let i = 0; i < PARTICLE_COUNT; i++) {
-      const radius = 1.85 + rand() * 3.1;
+      const radius = 2.6 + rand() * 5.8;
       const theta = rand() * Math.PI * 2;
-      const y = (rand() - 0.5) * 4.4;
-      const x = Math.cos(theta) * radius;
-      const z = Math.sin(theta) * radius * 0.72 - 0.6;
-
-      positions[i * 3] = x;
-      positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = z;
-      base[i * 3] = x;
-      base[i * 3 + 1] = y;
-      base[i * 3 + 2] = z;
-      phaseArr[i] = rand() * Math.PI * 2;
+      const phi = Math.acos(2 * rand() - 1);
+      pos[i * 3] = Math.sin(phi) * Math.cos(theta) * radius;
+      pos[i * 3 + 1] = (rand() - 0.5) * 6.5;
+      pos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * radius - 0.8;
     }
-
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-
-    return {
-      geometry: geo,
-      basePositions: base,
-      phases: phaseArr,
-      texture: createSoftParticleTexture(),
-    };
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    return geo;
   }, []);
 
   useEffect(() => {
     return () => {
-      geometry.dispose();
-      texture?.dispose();
+      bladeGeo.dispose();
+      waveGeo.dispose();
+      dustGeo.dispose();
+      dustTex?.dispose();
     };
-  }, [geometry, texture]);
-
-  useFrame((state) => {
-    if (reducedMotion || !pointsRef.current) return;
-    const elapsed = state.clock.elapsedTime;
-    const posAttr = pointsRef.current.geometry.getAttribute(
-      "position",
-    ) as THREE.BufferAttribute;
-    const arr = posAttr.array as Float32Array;
-
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
-      const idx = i * 3;
-      const phase = phases[i];
-      arr[idx] = basePositions[idx] + Math.sin(elapsed * 0.16 + phase) * 0.085;
-      arr[idx + 1] =
-        basePositions[idx + 1] + Math.cos(elapsed * 0.13 + phase * 1.3) * 0.11;
-      arr[idx + 2] =
-        basePositions[idx + 2] + Math.sin(elapsed * 0.11 + phase * 0.7) * 0.06;
-    }
-    posAttr.needsUpdate = true;
-    pointsRef.current.rotation.y = elapsed * 0.012;
-  });
-
-  return (
-    <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
-      <pointsMaterial
-        color={color}
-        map={texture ?? undefined}
-        size={0.055}
-        sizeAttenuation
-        transparent
-        opacity={0.42}
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-      />
-    </points>
-  );
-}
-
-interface ApertureSculptureProps {
-  expanded: boolean;
-  onToggle: () => void;
-  reducedMotion: boolean;
-  palette: StudioPalette;
-}
-
-function ApertureSculpture({
-  expanded,
-  onToggle,
-  reducedMotion,
-  palette,
-}: ApertureSculptureProps) {
-  const { invalidate } = useThree();
-  const rootRef = useRef<THREE.Group>(null);
-  const coreRef = useRef<THREE.Mesh>(null);
-  const innerLensRef = useRef<THREE.Mesh>(null);
-  const outerRingRef = useRef<THREE.Group>(null);
-  const innerRingRef = useRef<THREE.Group>(null);
-  const cueRingRef = useRef<THREE.Mesh>(null);
-  const irisGroupRef = useRef<THREE.Group>(null);
-  const bladeRefs = useRef<Array<THREE.Group | null>>([]);
-  const pointerLightRef = useRef<THREE.PointLight>(null);
-
-  const pointerTarget = useRef({ x: 0, y: 0 });
-  const scrollRatio = useRef(0);
-  const spinImpulse = useRef(0);
-  const prevExpanded = useRef(expanded);
-  const morphProgress = useRef(expanded ? 1 : 0);
-
-  const bladeGeo = useMemo(() => createIrisBladeGeometry(), []);
+  }, [bladeGeo, waveGeo, dustGeo, dustTex]);
 
   useEffect(() => {
-    return () => {
-      bladeGeo.dispose();
-    };
-  }, [bladeGeo]);
+    if (prevExpandedRef.current !== expanded) {
+      prevExpandedRef.current = expanded;
+      spinImpulseRef.current += 0.9;
+      if (reducedMotion) invalidate();
+    }
+  }, [expanded, reducedMotion, invalidate]);
 
-  // Listen to subtle pointer parallax and scroll elevation across the viewport.
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
-      const nx = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
-      const ny = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
-      pointerTarget.current.x = THREE.MathUtils.clamp(nx, -1, 1);
-      pointerTarget.current.y = THREE.MathUtils.clamp(ny, -1, 1);
+      pointerRef.current.x = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+      pointerRef.current.y = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
     };
-
     const onScroll = () => {
       const maxScroll = Math.max(
         document.documentElement.scrollHeight - window.innerHeight,
         1,
       );
-      scrollRatio.current = THREE.MathUtils.clamp(
-        window.scrollY / Math.min(maxScroll, 900),
-        0,
-        1,
-      );
-      if (reducedMotion) {
-        invalidate();
-      }
+      scrollRef.current = THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1);
+      if (reducedMotion) invalidate();
     };
-
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
-
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [invalidate, reducedMotion]);
-
-  // Trigger smooth impulse spin & static invalidation whenever the aperture pose toggles.
-  useEffect(() => {
-    if (prevExpanded.current !== expanded) {
-      prevExpanded.current = expanded;
-      if (!reducedMotion) {
-        spinImpulse.current += expanded ? 1.15 : -0.95;
-      } else {
-        morphProgress.current = expanded ? 1 : 0;
-        invalidate();
-      }
-    }
-  }, [expanded, invalidate, reducedMotion]);
-
-  const bladeAngles = useMemo(
-    () =>
-      Array.from({ length: BLADE_COUNT }, (_, i) => (i / BLADE_COUNT) * Math.PI * 2),
-    [],
-  );
+  }, [reducedMotion, invalidate]);
 
   useFrame((state, rawDelta) => {
-    const delta = Math.min(rawDelta, 0.05);
-    const t = state.clock.elapsedTime;
-    const goal = expanded ? 1 : 0;
-    const lerpSpeed = reducedMotion ? 1 : Math.min(1, delta * 4.5);
-
-    morphProgress.current = THREE.MathUtils.lerp(
-      morphProgress.current,
-      goal,
-      lerpSpeed,
-    );
-    const m = morphProgress.current;
-
+    const { camera } = state;
+    const dt = Math.min(rawDelta, 0.05);
     if (!reducedMotion) {
-      spinImpulse.current = THREE.MathUtils.lerp(
-        spinImpulse.current,
-        0,
-        Math.min(1, delta * 2.4),
-      );
+      elapsedRef.current += dt;
     }
+    const t = elapsedRef.current;
+    const wide = size.width >= 1100;
 
-    const px = reducedMotion ? 0 : pointerTarget.current.x;
-    const py = reducedMotion ? 0 : pointerTarget.current.y;
-    const scroll = scrollRatio.current;
+    // Smooth morph target for open/tight aperture pose.
+    const targetMorph = expanded ? 1 : 0;
+    morphRef.current = THREE.MathUtils.lerp(morphRef.current, targetMorph, reducedMotion ? 1 : 0.08);
+    const m = morphRef.current;
 
-    // Gentle camera elevation & framing drift on scroll and pointer parallax.
-    const cam = state.camera;
-    const targetCamX = px * 0.22;
-    const targetCamY = -py * 0.14 + scroll * 0.55;
-    const targetCamZ = 6.2 - m * 0.22;
-    if (reducedMotion) {
-      cam.position.set(0, 0.08 + scroll * 0.35, targetCamZ);
-    } else {
-      cam.position.x = THREE.MathUtils.lerp(cam.position.x, targetCamX, delta * 2.6);
-      cam.position.y = THREE.MathUtils.lerp(cam.position.y, targetCamY, delta * 2.6);
-      cam.position.z = THREE.MathUtils.lerp(cam.position.z, targetCamZ, delta * 3.0);
-    }
-    cam.lookAt(0, 0, 0);
+    // Decay impulse spin after click.
+    spinImpulseRef.current = THREE.MathUtils.lerp(spinImpulseRef.current, 0, reducedMotion ? 1 : 0.06);
 
-    // Whole sculpture parallax tilt + floating poise.
+    // Route-aware sculpture choreography (framed cleanly in open right space on /).
+    const targetX = isCreateRoute ? (wide ? 2.25 : 0.1) : wide ? 0.95 : 0;
+    const targetY = isCreateRoute ? (wide ? 0.15 : -0.1) : 0.25;
+    const targetZ = isCreateRoute ? (wide ? 0 : -1.4) : -2.0;
+    const targetScale = isCreateRoute ? (wide ? 0.82 : 0.72) : 1.05;
+
     if (rootRef.current) {
-      const targetRotY = px * 0.28 + (reducedMotion ? 0.24 : 0);
-      const targetRotX = py * 0.18 - scroll * 0.18 + (reducedMotion ? 0.14 : 0);
-      rootRef.current.rotation.y = reducedMotion
-        ? targetRotY
-        : THREE.MathUtils.lerp(rootRef.current.rotation.y, targetRotY, delta * 3.2);
-      rootRef.current.rotation.x = reducedMotion
-        ? targetRotX
-        : THREE.MathUtils.lerp(rootRef.current.rotation.x, targetRotX, delta * 3.2);
-      rootRef.current.position.y = reducedMotion ? 0 : Math.sin(t * 0.55) * 0.055;
-    }
-
-    // Core dark metallic-glass acoustic knot.
-    if (coreRef.current) {
-      if (!reducedMotion) {
-        coreRef.current.rotation.y += delta * (0.19 + spinImpulse.current * 0.85);
-        coreRef.current.rotation.x += delta * 0.08;
-      } else {
-        coreRef.current.rotation.set(0.32 + m * 0.25, 0.48 + m * 0.65, 0);
-      }
-      const coreScale = 1 + m * 0.11;
-      coreRef.current.scale.setScalar(
-        reducedMotion
-          ? coreScale
-          : THREE.MathUtils.lerp(coreRef.current.scale.x, coreScale, delta * 4.5),
+      const lerpF = reducedMotion ? 1 : 0.045;
+      rootRef.current.position.x = THREE.MathUtils.lerp(rootRef.current.position.x, targetX, lerpF);
+      rootRef.current.position.y = THREE.MathUtils.lerp(
+        rootRef.current.position.y,
+        targetY + (reducedMotion ? 0 : Math.sin(t * 0.45) * 0.08),
+        lerpF,
       );
+      rootRef.current.position.z = THREE.MathUtils.lerp(rootRef.current.position.z, targetZ, lerpF);
+      const s = THREE.MathUtils.lerp(rootRef.current.scale.x, targetScale + m * 0.08, lerpF);
+      rootRef.current.scale.setScalar(s);
+
+      // Cursor parallax tilt on the whole kinetic assembly.
+      const tiltX = pointerRef.current.y * 0.18 + (scrollRef.current - 0.5) * 0.22;
+      const tiltY = pointerRef.current.x * 0.28 + spinImpulseRef.current * 0.6;
+      rootRef.current.rotation.x = THREE.MathUtils.lerp(rootRef.current.rotation.x, tiltX, reducedMotion ? 1 : 0.05);
+      rootRef.current.rotation.y = THREE.MathUtils.lerp(rootRef.current.rotation.y, tiltY, reducedMotion ? 1 : 0.05);
     }
 
-    // Inner faceted amber-obsidian prism lens.
-    if (innerLensRef.current) {
-      if (!reducedMotion) {
-        innerLensRef.current.rotation.y -= delta * (0.34 + spinImpulse.current * 1.1);
-        innerLensRef.current.rotation.z += delta * 0.14;
-      } else {
-        innerLensRef.current.rotation.set(0.4, 0.78 + m * 0.8, 0.22);
-      }
-      const lensScale = 1 + m * 0.24;
-      innerLensRef.current.scale.setScalar(
-        reducedMotion
-          ? lensScale
-          : THREE.MathUtils.lerp(innerLensRef.current.scale.x, lensScale, delta * 5.0),
-      );
+    // Route-aware camera elevation & zoom.
+    const camZ = isCreateRoute ? 7.4 - m * 0.28 : 8.6;
+    const camY = (isCreateRoute ? 0.1 : 0.5) - scrollRef.current * 0.55;
+    const camX = pointerRef.current.x * (isCreateRoute ? 0.32 : 0.18);
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, camX, reducedMotion ? 1 : 0.04);
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, camY, reducedMotion ? 1 : 0.04);
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, camZ, reducedMotion ? 1 : 0.04);
+    camera.lookAt(isCreateRoute && wide ? 0.55 : 0, 0, -0.4);
+
+    // Individual kinetic rings.
+    if (ringARef.current) {
+      ringARef.current.rotation.z = t * 0.11 + spinImpulseRef.current;
+      ringARef.current.rotation.x = 0.62 + Math.sin(t * 0.22) * 0.06;
+    }
+    if (ringBRef.current) {
+      ringBRef.current.rotation.z = -t * 0.16 - spinImpulseRef.current * 0.8;
+      ringBRef.current.rotation.y = -0.48 + Math.cos(t * 0.28) * 0.08;
+    }
+    if (ringCRef.current) {
+      ringCRef.current.rotation.z = t * 0.06;
+      ringCRef.current.rotation.x = 1.2 + Math.sin(t * 0.18) * 0.04;
+    }
+    if (waveRef.current) {
+      waveRef.current.rotation.y = -t * 0.14 + spinImpulseRef.current * 0.5;
+      waveRef.current.rotation.x = 0.52 + Math.sin(t * 0.35) * 0.07;
+    }
+    if (lensRef.current) {
+      lensRef.current.rotation.z = -t * 0.09;
     }
 
-    // Six precision iris aperture blades open outward on click.
-    if (irisGroupRef.current) {
-      irisGroupRef.current.rotation.z = reducedMotion
-        ? 0.18 + m * 0.34
-        : t * 0.065 + m * 0.42;
-      irisGroupRef.current.rotation.x = THREE.MathUtils.lerp(
-        irisGroupRef.current.rotation.x,
-        -0.14 + m * 0.12,
-        lerpSpeed,
-      );
+    // Breathing / expanding iris blades.
+    if (irisRef.current) {
+      irisRef.current.rotation.z = t * 0.05 + m * 0.55;
     }
-
-    const bladeRadius = 0.69 + m * 0.27;
     for (let i = 0; i < BLADE_COUNT; i++) {
       const blade = bladeRefs.current[i];
       if (!blade) continue;
-      const baseAngle = bladeAngles[i];
-      blade.position.set(
-        Math.cos(baseAngle) * bladeRadius,
-        Math.sin(baseAngle) * bladeRadius,
-        0,
-      );
-      blade.rotation.set(0, m * 0.28, baseAngle + Math.PI * 0.42 + m * 0.48);
+      const angle = (i / BLADE_COUNT) * Math.PI * 2;
+      const r = 1.06 + m * 0.42 + (reducedMotion ? 0 : Math.sin(t * 0.7 + i * 0.2) * 0.025);
+      blade.position.set(Math.cos(angle) * r, Math.sin(angle) * r, 0);
+      blade.rotation.set(0.18 + m * 0.22, 0.12, angle + 0.68 + m * 0.42);
     }
 
-    // Outer & inner brushed-metal orbital rings counter-rotating.
-    if (outerRingRef.current) {
-      if (!reducedMotion) {
-        outerRingRef.current.rotation.z += delta * (0.1 + spinImpulse.current * 0.4);
-      } else {
-        outerRingRef.current.rotation.z = 0.2 + m * 0.35;
-      }
-      const targetOuterTiltX = 0.56 - m * 0.18;
-      outerRingRef.current.rotation.x = THREE.MathUtils.lerp(
-        outerRingRef.current.rotation.x,
-        targetOuterTiltX,
-        lerpSpeed,
-      );
-      const outerScale = 1 + m * 0.09;
-      outerRingRef.current.scale.setScalar(
-        reducedMotion
-          ? outerScale
-          : THREE.MathUtils.lerp(outerRingRef.current.scale.x, outerScale, delta * 4.2),
-      );
+    // Subtle slow-drifting dust field.
+    if (particlesRef.current && !reducedMotion) {
+      particlesRef.current.rotation.y = t * 0.022;
+      particlesRef.current.rotation.x = Math.sin(t * 0.05) * 0.03;
     }
 
-    if (innerRingRef.current) {
-      if (!reducedMotion) {
-        innerRingRef.current.rotation.y -= delta * (0.16 + spinImpulse.current * 0.55);
-      } else {
-        innerRingRef.current.rotation.y = -0.35 - m * 0.45;
-      }
-      const targetInnerTiltX = -0.78 + m * 0.24;
-      innerRingRef.current.rotation.x = THREE.MathUtils.lerp(
-        innerRingRef.current.rotation.x,
-        targetInnerTiltX,
-        lerpSpeed,
+    // Cursor-reactive warm key light.
+    if (cursorLightRef.current) {
+      const lx = (isCreateRoute && wide ? 2.2 : 0.4) + pointerRef.current.x * 2.4;
+      const ly = pointerRef.current.y * 2.0 + 0.6;
+      cursorLightRef.current.position.set(lx, ly, 2.8);
+      cursorLightRef.current.intensity = THREE.MathUtils.lerp(
+        cursorLightRef.current.intensity,
+        isCreateRoute ? 18 + m * 8 : 11,
+        0.06,
       );
-      const innerScale = 1 + m * 0.14;
-      innerRingRef.current.scale.setScalar(
-        reducedMotion
-          ? innerScale
-          : THREE.MathUtils.lerp(innerRingRef.current.scale.x, innerScale, delta * 4.5),
-      );
-    }
-
-    // Hairline amber cue ring gently tilts and breathes in scale.
-    if (cueRingRef.current) {
-      if (!reducedMotion) {
-        cueRingRef.current.rotation.z -= delta * 0.045;
-      }
-      const targetCueX = 0.22 + m * 0.32;
-      cueRingRef.current.rotation.x = THREE.MathUtils.lerp(
-        cueRingRef.current.rotation.x,
-        targetCueX,
-        lerpSpeed,
-      );
-      const cueScale = 1 + m * 0.06;
-      cueRingRef.current.scale.setScalar(
-        reducedMotion
-          ? cueScale
-          : THREE.MathUtils.lerp(cueRingRef.current.scale.x, cueScale, delta * 4.2),
-      );
-    }
-
-    // Cursor-reactive warm tungsten accent light (restrained, never blowing out).
-    if (pointerLightRef.current) {
-      const lx = px * 2.4;
-      const ly = -py * 1.9;
-      pointerLightRef.current.position.x = reducedMotion
-        ? 1.8
-        : THREE.MathUtils.lerp(pointerLightRef.current.position.x, lx, delta * 3.8);
-      pointerLightRef.current.position.y = reducedMotion
-        ? 1.2
-        : THREE.MathUtils.lerp(pointerLightRef.current.position.y, ly, delta * 3.8);
-
-      const dist = Math.hypot(px, py);
-      const proximity = 1 - THREE.MathUtils.clamp(dist / 1.4, 0, 1);
-      const targetIntensity = 1.05 + proximity * 0.78 + m * 0.35;
-      pointerLightRef.current.intensity = reducedMotion
-        ? 1.25 + m * 0.25
-        : THREE.MathUtils.lerp(
-            pointerLightRef.current.intensity,
-            targetIntensity,
-            delta * 3.4,
-          );
     }
   });
 
-  const handleClick = () => {
-    onToggle();
-  };
-
   return (
     <>
-      {/* Cursor-reactive subtle warm key light */}
+      <fog attach="fog" args={[colors.bg, 5.5, 16.5]} />
+
+      <Environment resolution={256} frames={1}>
+        <Lightformer
+          form="ring"
+          intensity={2.6}
+          color={colors.accentGlow}
+          position={[4, 2.5, 3]}
+          scale={5.5}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.6}
+          color={colors.accent}
+          position={[-5, 1, 2]}
+          scale={[6, 2.5, 1]}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.1}
+          color={colors.text}
+          position={[0, 6, -2]}
+          scale={[8, 3, 1]}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="circle"
+          intensity={0.9}
+          color={colors.borderStrong}
+          position={[0, -5, 1]}
+          scale={6}
+          target={[0, 0, 0]}
+        />
+      </Environment>
+
+      <ambientLight intensity={0.28} color={colors.text} />
+      <directionalLight position={[5, 4, 4]} intensity={2.4} color={colors.accentGlow} />
+      <directionalLight position={[-5, -2, -3]} intensity={0.95} color={colors.borderStrong} />
       <pointLight
-        ref={pointerLightRef}
-        position={[1.8, 1.2, 2.7]}
-        color={palette.accentGlow}
-        intensity={1.2}
-        distance={7.5}
+        ref={cursorLightRef}
+        position={[2.2, 0.6, 2.8]}
+        intensity={18}
+        distance={10}
         decay={2}
+        color={colors.accentGlow}
       />
 
+      {/* Open kinetic dark-glass & brushed-bronze aperture sculpture */}
       <group
         ref={rootRef}
+        position={[2.15, 0.12, 0]}
         onClick={(e) => {
           e.stopPropagation();
-          handleClick();
-        }}
-        onPointerOver={() => {
-          if (typeof document !== "undefined") {
-            document.body.style.cursor = "pointer";
-          }
-        }}
-        onPointerOut={() => {
-          if (typeof document !== "undefined") {
-            document.body.style.cursor = "";
-          }
+          onToggle();
         }}
       >
-        {/* Central dark metallic-glass sculpted acoustic core */}
-        <mesh ref={coreRef}>
-          <torusKnotGeometry args={[0.5, 0.118, 160, 26, 2, 3]} />
+        {/* Inner smooth smoked-obsidian optical lens core */}
+        <mesh ref={lensRef}>
+          <sphereGeometry args={[0.56, 64, 64]} />
           <meshPhysicalMaterial
-            color={palette.surface}
-            metalness={0.62}
-            roughness={0.18}
-            transmission={0.38}
-            thickness={1.25}
+            color={colors.bg}
+            metalness={0.22}
+            roughness={0.07}
+            transmission={0.62}
+            thickness={1.2}
             ior={1.52}
             clearcoat={1}
-            clearcoatRoughness={0.09}
-            attenuationColor={palette.accent}
-            attenuationDistance={1.5}
-            envMapIntensity={1.45}
+            clearcoatRoughness={0.04}
+            reflectivity={1}
+            attenuationColor={colors.borderStrong}
+            attenuationDistance={3.2}
           />
         </mesh>
 
-        {/* Inner faceted obsidian-amber prism core (opaque so outer glass refracts it) */}
-        <mesh ref={innerLensRef}>
-          <octahedronGeometry args={[0.31, 0]} />
-          <meshPhysicalMaterial
-            color={palette.bg}
-            emissive={palette.accent}
-            emissiveIntensity={expanded ? 0.55 : 0.34}
-            metalness={0.55}
-            roughness={0.14}
-            clearcoat={1}
-            clearcoatRoughness={0.05}
-            reflectivity={0.95}
-            envMapIntensity={1.6}
+        {/* Fine amber optical reticle ring suspended inside the lens */}
+        <mesh rotation={[0.55, 0.3, 0]}>
+          <torusGeometry args={[0.28, 0.011, 16, 64]} />
+          <meshStandardMaterial
+            color={colors.accentGlow}
+            emissive={colors.accent}
+            emissiveIntensity={1.25}
+            metalness={0.9}
+            roughness={0.18}
+          />
+        </mesh>
+        <mesh>
+          <sphereGeometry args={[0.06, 24, 24]} />
+          <meshStandardMaterial
+            color={colors.accentGlow}
+            emissive={colors.accent}
+            emissiveIntensity={1.6}
+            metalness={0.5}
+            roughness={0.15}
           />
         </mesh>
 
-        {/* Six precision iris aperture blades */}
-        <group ref={irisGroupRef}>
-          {bladeAngles.map((angle, i) => (
-            <group
-              key={angle}
+        {/* Beveled brushed-bronze iris aperture blades */}
+        <group ref={irisRef}>
+          {Array.from({ length: BLADE_COUNT }, (_, i) => (
+            <mesh
+              key={i}
               ref={(el) => {
                 bladeRefs.current[i] = el;
               }}
+              geometry={bladeGeo}
             >
-              <mesh geometry={bladeGeo}>
-                <meshStandardMaterial
-                  color={palette.surfaceElevated}
-                  metalness={0.86}
-                  roughness={0.31}
-                  envMapIntensity={1.25}
-                />
-              </mesh>
-            </group>
-          ))}
-        </group>
-
-        {/* Outer brushed-metal orbital ring with registration notches */}
-        <group ref={outerRingRef} rotation={[0.56, 0.24, 0]}>
-          <mesh>
-            <torusGeometry args={[1.4, 0.022, 16, 128]} />
-            <meshStandardMaterial
-              color={palette.borderStrong}
-              metalness={0.92}
-              roughness={0.28}
-              envMapIntensity={1.35}
-            />
-          </mesh>
-          {NOTCH_ANGLES.map((angle) => (
-            <mesh
-              key={angle}
-              position={[Math.cos(angle) * 1.4, Math.sin(angle) * 1.4, 0]}
-              rotation={[0, 0, angle]}
-            >
-              <boxGeometry args={[0.095, 0.024, 0.052]} />
-              <meshStandardMaterial
-                color={palette.ivory}
-                metalness={0.88}
-                roughness={0.24}
+              <meshPhysicalMaterial
+                color={colors.surface}
+                metalness={0.84}
+                roughness={0.26}
+                clearcoat={0.45}
+                clearcoatRoughness={0.25}
               />
             </mesh>
           ))}
         </group>
 
-        {/* Inner counter-rotating brushed aperture ring */}
-        <group ref={innerRingRef} rotation={[-0.78, -0.35, 0.4]}>
-          <mesh>
-            <torusGeometry args={[1.14, 0.013, 16, 112]} />
-            <meshStandardMaterial
-              color={palette.border}
-              metalness={0.9}
-              roughness={0.3}
-              envMapIntensity={1.3}
-            />
-          </mesh>
-        </group>
+        {/* Intersecting dark-glass orbital ring A */}
+        <mesh ref={ringARef}>
+          <torusGeometry args={[1.68, 0.042, 24, 128]} />
+          <meshPhysicalMaterial
+            color={colors.surface2}
+            metalness={0.62}
+            roughness={0.14}
+            transmission={0.32}
+            thickness={0.4}
+            ior={1.5}
+            clearcoat={1}
+          />
+        </mesh>
 
-        {/* Signature hairline amber cue ring */}
-        <mesh ref={cueRingRef} rotation={[0.22, -0.18, 0]}>
-          <torusGeometry args={[1.6, 0.006, 12, 144]} />
+        {/* Precision brushed-bronze gimbal ring B */}
+        <mesh ref={ringBRef}>
+          <torusGeometry args={[1.96, 0.016, 16, 128]} />
           <meshStandardMaterial
-            color={palette.accent}
-            emissive={palette.accentGlow}
-            emissiveIntensity={expanded ? 0.95 : 0.65}
-            metalness={0.5}
+            color={colors.accent}
+            metalness={0.92}
+            roughness={0.22}
+          />
+        </mesh>
+
+        {/* Wide outer amber cue hairline ring C */}
+        <mesh ref={ringCRef}>
+          <torusGeometry args={[2.32, 0.008, 12, 160]} />
+          <meshStandardMaterial
+            color={colors.accentGlow}
+            emissive={colors.accent}
+            emissiveIntensity={0.42}
+            metalness={0.9}
+            roughness={0.18}
+          />
+        </mesh>
+
+        {/* Acoustic harmonic wave ribbon */}
+        <mesh ref={waveRef} geometry={waveGeo}>
+          <meshStandardMaterial
+            color={colors.accentGlow}
+            emissive={colors.accent}
+            emissiveIntensity={0.35}
+            metalness={0.88}
             roughness={0.2}
           />
         </mesh>
       </group>
+
+      {/* Atmospheric drifting warm dust field */}
+      <points ref={particlesRef} geometry={dustGeo}>
+        <pointsMaterial
+          color={colors.accentGlow}
+          map={dustTex ?? undefined}
+          size={0.06}
+          sizeAttenuation
+          transparent
+          opacity={0.42}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </points>
     </>
   );
 }
 
-interface StudioEnvironmentProps {
-  palette: StudioPalette;
-}
-
-function StudioEnvironment({ palette }: StudioEnvironmentProps) {
-  return (
-    <Environment resolution={256} frames={1}>
-      {/* Cool obsidian overhead fill */}
-      <Lightformer
-        form="rect"
-        intensity={1.15}
-        color={palette.ivory}
-        position={[0, 5.5, 1.5]}
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={[10, 4, 1]}
-      />
-      {/* Warm amber tungsten key strip */}
-      <Lightformer
-        form="rect"
-        intensity={2.9}
-        color={palette.accentGlow}
-        position={[4.5, 2.2, 3.2]}
-        rotation={[0, -Math.PI / 3, 0]}
-        scale={[4.5, 2.2, 1]}
-      />
-      {/* Cool slate rim strip on opposite edge */}
-      <Lightformer
-        form="rect"
-        intensity={1.7}
-        color={palette.borderStrong}
-        position={[-4.8, 1.0, -2.5]}
-        rotation={[0, Math.PI / 2.2, 0]}
-        scale={[3.8, 5, 1]}
-      />
-      {/* Subtle lower bounce so anodized shadows keep contour */}
-      <Lightformer
-        form="rect"
-        intensity={0.55}
-        color={palette.surfaceElevated}
-        position={[0, -4.5, 2]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        scale={[8, 6, 1]}
-      />
-      {/* Crisp specular pinhole glint */}
-      <Lightformer
-        form="circle"
-        intensity={3.6}
-        color={palette.accent}
-        position={[2.4, 3.1, 4.2]}
-        scale={0.75}
-      />
-    </Environment>
-  );
+export interface StudioSculptureCanvasProps {
+  isCreateRoute: boolean;
+  expanded: boolean;
+  reducedMotion: boolean;
+  onToggle: () => void;
+  onContextLost: () => void;
 }
 
 export default function StudioSculptureCanvas({
+  isCreateRoute,
   expanded,
-  onToggle,
   reducedMotion,
+  onToggle,
   onContextLost,
 }: StudioSculptureCanvasProps) {
-  const palette = useMemo(() => readStudioPalette(), []);
-  const cleanupRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (typeof document !== "undefined") {
-        document.body.style.cursor = "";
-      }
-      cleanupRef.current?.();
-    };
-  }, []);
+  const [palette] = useState<Palette>(() => readCssPalette());
 
   return (
     <Canvas
       dpr={[1, 1.5]}
+      camera={{ position: [0, 0.1, 7.4], fov: 36 }}
       frameloop={reducedMotion ? "demand" : "always"}
-      camera={{ position: [0, 0, 6.2], fov: 38 }}
-      gl={{
-        antialias: true,
-        alpha: true,
-        powerPreference: "high-performance",
-      }}
+      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
-        const canvas = gl.domElement;
-        const handleLost = (event: Event) => {
-          event.preventDefault();
+        gl.domElement.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
           onContextLost();
-        };
-        canvas.addEventListener("webglcontextlost", handleLost, false);
-        cleanupRef.current = () => {
-          canvas.removeEventListener("webglcontextlost", handleLost, false);
-        };
+        });
       }}
+      className="h-full w-full"
     >
-      {/* Dark studio ambient base + tungsten key + cool slate rim */}
-      <ambientLight intensity={0.26} color={palette.surfaceElevated} />
-      <hemisphereLight
-        args={[palette.ivory, palette.bg, 0.34]}
-      />
-      <directionalLight
-        position={[4.2, 3.6, 4.0]}
-        intensity={2.05}
-        color={palette.accentGlow}
-      />
-      <directionalLight
-        position={[-4.5, 2.2, -3.5]}
-        intensity={1.3}
-        color={palette.borderStrong}
-      />
-
-      <StudioEnvironment palette={palette} />
-
-      <ApertureSculpture
-        expanded={expanded}
-        onToggle={onToggle}
-        reducedMotion={reducedMotion}
+      <KineticStudioSculpture
         palette={palette}
+        isCreateRoute={isCreateRoute}
+        expanded={expanded}
+        reducedMotion={reducedMotion}
+        onToggle={onToggle}
       />
-
-      <DustField color={palette.accentGlow} reducedMotion={reducedMotion} />
     </Canvas>
   );
 }

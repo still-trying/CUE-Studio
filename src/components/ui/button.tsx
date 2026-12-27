@@ -2,15 +2,16 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-// DESIGN.md: primary, secondary, ghost, danger. 44 px high by default for touch.
+// Primary, secondary, ghost, danger. 44 px high on touch.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent text-base font-medium whitespace-nowrap transition-[background-color,border-color,color,transform,opacity] duration-150 ease-out active:scale-[0.985] select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent text-base font-medium whitespace-nowrap transition-[background-color,border-color,color,transform,opacity,box-shadow] duration-150 ease-out active:scale-[0.985] select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-accent-glow",
-        secondary: "border-border bg-surface-2 text-foreground hover:border-border-strong hover:bg-surface-2/80",
-        ghost: "text-foreground hover:bg-surface-2",
+        default: "studio-cta bg-primary text-primary-foreground hover:bg-accent-glow",
+        secondary:
+          "border-foreground/[0.1] bg-surface/60 text-foreground backdrop-blur-md hover:border-border-strong hover:bg-surface-2/80",
+        ghost: "text-foreground hover:bg-foreground/[0.06]",
         destructive: "border-danger/70 bg-transparent text-danger hover:border-danger hover:bg-danger/10",
       },
       size: {

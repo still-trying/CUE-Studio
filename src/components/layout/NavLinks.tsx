@@ -20,9 +20,8 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Sidebar on tablet and desktop; icon-only until 1200 px. */
+/** Translucent studio rail on tablet and desktop; icon-only until 1200 px. */
 export function SidebarNav() {
-  // usePathname reads request data, so it sits inside Suspense. The fallback is the same nav with no active item.
   return (
     <Suspense fallback={<SidebarItems pathname="" />}>
       <SidebarNavLive />
@@ -48,8 +47,8 @@ function SidebarItems({ pathname }: { pathname: string }) {
             className={cn(
               "relative flex h-11 items-center justify-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-150 ease-out xl:justify-start",
               active
-                ? "bg-surface-2 text-foreground"
-                : "text-muted-foreground hover:bg-surface-2/60 hover:text-foreground",
+                ? "bg-foreground/[0.06] text-foreground"
+                : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
             )}
           >
             {active ? (
@@ -69,7 +68,7 @@ function SidebarItems({ pathname }: { pathname: string }) {
   );
 }
 
-/** Bottom bar under 768 px. */
+/** Translucent bottom bar under 768 px. */
 export function BottomNav() {
   return (
     <Suspense fallback={<BottomItems pathname="" />}>
@@ -86,7 +85,7 @@ function BottomItems({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg-secondary/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-foreground/[0.08] bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >
       <ul className="grid grid-cols-4">
         {ITEMS.map(({ href, label, icon: Icon }) => {

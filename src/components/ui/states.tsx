@@ -12,7 +12,7 @@ export function SkeletonRows({ rows = 3, label = "Loading" }: { rows?: number; l
       {Array.from({ length: rows }, (_, i) => (
         <div
           key={i}
-          className="h-20 animate-pulse rounded-xl border border-border/60 bg-surface/80 motion-reduce:animate-none"
+          className="h-24 animate-pulse rounded-xl border border-foreground/[0.06] bg-bg-secondary/50 backdrop-blur-md motion-reduce:animate-none"
         />
       ))}
     </div>
@@ -23,7 +23,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
   return (
     <div
       role="alert"
-      className="studio-panel flex flex-col items-start gap-4 rounded-xl border border-danger/60 p-5 sm:p-6"
+      className="studio-panel flex flex-col items-start gap-4 rounded-xl border-danger/60 p-5 sm:p-6"
     >
       <p className="flex items-start gap-2.5 text-sm leading-6 text-danger">
         <CircleAlert aria-hidden className="mt-1 size-4 shrink-0" />
@@ -36,15 +36,20 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
   );
 }
 
+/** Centered editorial empty state floating directly over the 3D studio backdrop. */
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="studio-panel relative flex flex-col items-start gap-3 overflow-hidden rounded-xl p-8 sm:p-10">
+    <div className="flex min-h-[280px] flex-col items-center justify-center gap-4 px-6 py-16 text-center">
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,var(--primary),transparent_65%)] opacity-75"
+        className="h-px w-14 bg-gradient-to-r from-transparent via-primary/70 to-transparent"
       />
-      <h2 className="text-[18px] leading-[26px] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
-      {children}
+      <h2 className="font-display text-3xl font-normal tracking-[-0.015em] text-foreground sm:text-4xl">
+        {title}
+      </h2>
+      <div className="flex max-w-md flex-col items-center gap-4 text-sm text-muted-foreground">
+        {children}
+      </div>
     </div>
   );
 }
