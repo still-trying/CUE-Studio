@@ -15,9 +15,12 @@ An interactive dark-cinematic release studio that turns a short song or film bri
 [![Security](docs/badges/security.svg)](SECURITY_AUDIT.md)
 [![License](docs/badges/license.svg)](LICENSE)
 
-[**Live App**](https://cue-studio-rho.vercel.app) · [**Screenshots**](#screenshots) · [**Security Audit**](SECURITY_AUDIT.md) · [**AI Security**](AI_SECURITY.md) · [**Quick Start**](#quick-start) · [**API Reference**](#api-reference)
+[**Live App**](https://cue-studio-rho.vercel.app) · [**Engineering Guide**](ENGINEERING_GUIDE.md) · [**Screenshots**](#screenshots) · [**Security Audit**](SECURITY_AUDIT.md) · [**AI Security**](AI_SECURITY.md) · [**Quick Start**](#quick-start) · [**API Reference**](#api-reference)
 
 </div>
+
+> [!TIP]
+> **To understand the project in more detail, refer to the [Engineering Document](ENGINEERING_GUIDE.md).** It explains every part of CUE Studio in plain English with colourful diagrams, *why* each step exists, every limit and parameter, all 205 tests, security audit results, completion status, and a non-coder glossary.
 
 ---
 
@@ -39,7 +42,7 @@ Every song or short film release needs YouTube titles, a description, and hashta
 
 | Area | Capability |
 |---|---|
-| **Create (`/`)** | Music / Film switch keeping shared fields, draft saved in browser `localStorage`, example brief loader, glass brief console beside an open full-bleed 3D aperture stage with floating HUD (`CreateHud.tsx`) |
+| **Create (`/`)** | Music / Film switch keeping shared fields, draft saved in browser `localStorage`, example brief loader, glass brief console beside an open full-bleed 3D aperture stage (click directly on desktop; compact tap pill on mobile) |
 | **Results (`/projects/[id]`)** | Tabbed directions with animated amber cue line, inline editing with truthful autosave (`AutosaveQueue` + offline retry), status toggle (`Mark as ready` / `Back to draft`), single-section regenerate without clobbering other edits, Undo (up to 10 revisions), `Copy` & `Copy all` |
 | **Preview** | Phone-width YouTube-style approximation (`TiltCard`), live 2-line title clamp warning (DOM overflow check via `ResizeObserver`), expandable description with studio links & merged hashtags |
 | **Projects (`/projects`)** | Full-width responsive studio grid (`max-w-6xl`), search (escaped `ilike`), filter by type/status, status badge (`Draft`/`Ready`), delete confirmation |
@@ -458,6 +461,7 @@ CUE-Studio/
 
 | Document | Contents |
 |---|---|
+| [**ENGINEERING_GUIDE.md**](ENGINEERING_GUIDE.md) | **Plain-English engineering guide** — diagrams, why every step exists, parameters, tests, audit, roadmap & glossary |
 | [prd.md](prd.md) | Product requirements & v1 scope |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture & API contracts |
 | [FLOWS.md](FLOWS.md) | Screen flows, states & error copy |
