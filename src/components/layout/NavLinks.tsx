@@ -45,10 +45,10 @@ function SidebarItems({ pathname }: { pathname: string }) {
             aria-current={active ? "page" : undefined}
             title={label}
             className={cn(
-              "relative flex h-11 items-center justify-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-150 ease-out xl:justify-start",
+              "relative flex h-11 items-center justify-center gap-3 rounded-lg border px-3 text-sm font-medium transition-[background-color,border-color,color] duration-150 ease-out xl:justify-start",
               active
-                ? "bg-foreground/[0.06] text-foreground"
-                : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
+                ? "border-primary/25 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--primary)_16%,transparent)_0%,color-mix(in_srgb,var(--foreground)_3%,transparent)_100%)] text-foreground shadow-[inset_0_1px_0_color-mix(in_srgb,var(--accent-glow)_12%,transparent)]"
+                : "border-transparent text-muted-foreground hover:border-foreground/[0.06] hover:bg-foreground/[0.04] hover:text-foreground",
             )}
           >
             {active ? (

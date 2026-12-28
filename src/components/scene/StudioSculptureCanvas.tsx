@@ -142,11 +142,18 @@ function KineticStudioSculpture({
 
   const bladeRefs = useRef<(THREE.Mesh | null)[]>([]);
   const pointerRef = useRef({ x: 0, y: 0 });
+  const hoverRef = useRef(false);
+  const hoverGlowRef = useRef(0);
   const scrollRef = useRef(0);
   const spinImpulseRef = useRef(0);
   const morphRef = useRef(0);
   const elapsedRef = useRef(0);
   const prevExpandedRef = useRef(expanded);
+  const ndcRef = useRef(new THREE.Vector2());
+  const raycasterRef = useRef(new THREE.Raycaster());
+  const hitSphereRef = useRef(new THREE.Sphere(new THREE.Vector3(), 2.2));
+  const worldPosRef = useRef(new THREE.Vector3());
+  const cameraRef = useRef<THREE.Camera | null>(null);
 
   const colors = useMemo(
     () => ({
@@ -200,9 +207,39 @@ function KineticStudioSculpture({
   }, [expanded, reducedMotion, invalidate]);
 
   useEffect(() => {
+    const isInteractive = (target: EventTarget | null) =>
+      target instanceof Element &&
+      Boolean(target.closest("button, a, input, textarea, select, label, form, aside, nav, [role='button']"));
+
+    const hitsSculpture = (clientX: number, clientY: number): boolean => {
+      const cam = cameraRef.current;
+      const root = rootRef.current;
+      if (!isCreateRoute || !cam || !root) return false;
+      ndcRef.current.set(
+        (clientX / Math.max(window.innerWidth, 1)) * 2 - 1,
+        -((clientY / Math.max(window.innerHeight, 1)) * 2 - 1),
+      );
+      raycasterRef.current.setFromCamera(ndcRef.current, cam);
+      root.getWorldPosition(worldPosRef.current);
+      hitSphereRef.current.center.copy(worldPosRef.current);
+      hitSphereRef.current.radius = 2.35 * root.scale.x;
+      return raycasterRef.current.ray.intersectsSphere(hitSphereRef.current);
+    };
+
     const onPointerMove = (e: PointerEvent) => {
       pointerRef.current.x = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
       pointerRef.current.y = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+      const hit = !isInteractive(e.target) && hitsSculpture(e.clientX, e.clientY);
+      if (hit !== hoverRef.current) {
+        hoverRef.current = hit;
+        document.body.style.cursor = hit ? "pointer" : "";
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      if (isInteractive(e.target)) return;
+      if (hitsSculpture(e.clientX, e.clientY)) {
+        onToggle();
+      }
     };
     const onScroll = () => {
       const maxScroll = Math.max(
@@ -213,16 +250,21 @@ function KineticStudioSculpture({
       if (reducedMotion) invalidate();
     };
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("click", onClick);
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("click", onClick);
       window.removeEventListener("scroll", onScroll);
+      hoverRef.current = false;
+      document.body.style.cursor = "";
     };
-  }, [reducedMotion, invalidate]);
+  }, [isCreateRoute, onToggle, reducedMotion, invalidate]);
 
   useFrame((state, rawDelta) => {
     const { camera } = state;
+    cameraRef.current = camera;
     const dt = Math.min(rawDelta, 0.05);
     if (!reducedMotion) {
       elapsedRef.current += dt;
@@ -244,6 +286,14 @@ function KineticStudioSculpture({
     const targetZ = isCreateRoute ? (wide ? 0 : -1.4) : -2.0;
     const targetScale = isCreateRoute ? (wide ? 0.82 : 0.72) : 1.05;
 
+    // Gentle hover glow/lift so desktop users immediately feel the aperture is clickable.
+    hoverGlowRef.current = THREE.MathUtils.lerp(
+      hoverGlowRef.current,
+      hoverRef.current && isCreateRoute ? 1 : 0,
+      reducedMotion ? 1 : 0.08,
+    );
+    const hg = hoverGlowRef.current;
+
     if (rootRef.current) {
       const lerpF = reducedMotion ? 1 : 0.045;
       rootRef.current.position.x = THREE.MathUtils.lerp(rootRef.current.position.x, targetX, lerpF);
@@ -253,7 +303,11 @@ function KineticStudioSculpture({
         lerpF,
       );
       rootRef.current.position.z = THREE.MathUtils.lerp(rootRef.current.position.z, targetZ, lerpF);
-      const s = THREE.MathUtils.lerp(rootRef.current.scale.x, targetScale + m * 0.08, lerpF);
+      const s = THREE.MathUtils.lerp(
+        rootRef.current.scale.x,
+        targetScale + m * 0.08 + hg * 0.03,
+        lerpF,
+      );
       rootRef.current.scale.setScalar(s);
 
       // Cursor parallax tilt on the whole kinetic assembly.
@@ -319,7 +373,7 @@ function KineticStudioSculpture({
       cursorLightRef.current.position.set(lx, ly, 2.8);
       cursorLightRef.current.intensity = THREE.MathUtils.lerp(
         cursorLightRef.current.intensity,
-        isCreateRoute ? 18 + m * 8 : 11,
+        isCreateRoute ? 18 + m * 8 + hg * 10 : 11,
         0.06,
       );
     }

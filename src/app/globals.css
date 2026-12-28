@@ -124,6 +124,45 @@
   }
 }
 
+/* Layered studio sidebar rail with subtle tungsten wash and top-lit edge hairline. */
+.studio-rail {
+  background:
+    radial-gradient(
+      260px circle at 24% 0%,
+      color-mix(in srgb, var(--accent-glow) 13%, transparent) 0%,
+      color-mix(in srgb, var(--accent-color) 4%, transparent) 46%,
+      transparent 78%
+    ),
+    radial-gradient(
+      220px circle at 50% 100%,
+      color-mix(in srgb, var(--surface-2) 52%, transparent) 0%,
+      transparent 75%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg-secondary) 78%, transparent) 0%,
+      color-mix(in srgb, var(--bg-deep) 74%, transparent) 100%
+    );
+  backdrop-filter: blur(28px) saturate(128%);
+  -webkit-backdrop-filter: blur(28px) saturate(128%);
+}
+
+.studio-rail::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-glow) 34%, transparent) 0%,
+    color-mix(in srgb, var(--text) 10%, transparent) 28%,
+    color-mix(in srgb, var(--border) 60%, transparent) 72%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
 /* Specular translucent glass panel with top-lit gradient hairline border. */
 .studio-panel {
   position: relative;
