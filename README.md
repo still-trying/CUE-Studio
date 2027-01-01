@@ -2,7 +2,7 @@
 
 # CUE Studio
 
-**From creative idea to audience-ready.**
+**From creative idea to audience-ready.** 
 
 An interactive dark-cinematic release studio that turns a short song or film brief into an editable YouTube release kit — **three creative directions**, **live phone-width preview**, **single-section regenerate with undo**, and **automatic Gemini → Groq failover**.
 
